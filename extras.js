@@ -1,7 +1,8 @@
 // ================== EXTRAS v1.2: progresso, app, laterais, mapa ==================
 (function(){
 'use strict';
-const VERSAO='1.7';
+const VERSAO='1.8';
+const URL_APP_NOVO='https://celobuss-ctrl.github.io/arrancada-brasil/';
 const URL_JOGO=location.hostname.endsWith('github.io')?location.href.split('#')[0]:'https://claude.ai/artifact/8bkCQKBSMYVbUBwdF1BkDs';
 
 // ---------- estilos ----------
@@ -74,11 +75,16 @@ function abrirProgresso(){
   <b>1. Meu código</b><textarea id="mxCod" readonly></textarea>
   <button class="btn amarelo peq" id="mxCopiar">📋 Copiar meu código</button>
   <div style="height:16px"></div>
+  ${location.hostname.endsWith('github.io')?'':'<div style="height:12px"></div><button class="btn peq" id="mxLevar" style="background:#00897b;box-shadow:0 5px 0 #00564d">📲 Levar tudo para o app novo</button><div style="height:4px"></div>'}
   <b>2. Trouxe um código de outro lugar?</b><textarea id="mxCola" placeholder="Cole aqui o código (começa com ARB1-)"></textarea>
   <button class="btn azul peq" id="mxUsar">✅ Usar este código</button>
   <div id="mxMsg" style="margin-top:10px"></div>`);
  const ta=m.querySelector('#mxCod'),msg=m.querySelector('#mxMsg');ta.value=cod;
  m.querySelector('#mxCopiar').onclick=()=>copiar(ta.value,ta,msg,'Código copiado! Agora abra o jogo no outro lugar, toque em 💾 Progresso e cole no campo 2.');
+ const lv=m.querySelector('#mxLevar');
+ if(lv)lv.onclick=()=>{const link=URL_APP_NOVO+'#prog='+encodeURIComponent(ta.value);let w=null;try{w=window.open(link,'_blank');}catch(e){}
+  if(!w){ta.value=link;copiar(link,ta,msg,'Link copiado! Cole no Chrome: ele abre o app novo já com as melhorias.');}
+  else{msg.className='ok';msg.textContent='Abrindo o app novo com as suas melhorias...';}};
  m.querySelector('#mxUsar').onclick=()=>{
   const d=lerCodigo(m.querySelector('#mxCola').value);
   if(!d){msg.className='erro';msg.textContent='Código inválido. Copie ele inteiro e tente de novo.';return;}
@@ -87,6 +93,13 @@ function abrirProgresso(){
   const g=document.getElementById('grMenu');if(g)g.textContent='💰 '+fmt(S.grana);
  };
 }
+
+// recebe o progresso vindo do app antigo (link com #prog=)
+setTimeout(()=>{try{const h=location.hash;if(!h.startsWith('#prog='))return;const d=lerCodigo(decodeURIComponent(h.slice(6)));
+ history.replaceState(null,'',location.pathname+location.search);
+ if(d){juntar(d);const g=document.getElementById('grMenu');if(g)g.textContent='💰 '+fmt(S.grana);
+  modal('<h3>🎉 Melhorias transferidas!</h3><p class="dica" style="margin:0 auto">O carro, as peças e o dinheiro já estão salvos neste app.</p>');}
+ else modal('<h3>😕 Código inválido</h3><p class="dica" style="margin:0 auto">Volte no app antigo e toque de novo em 📲 Levar tudo para o app novo.</p>');}catch(e){}},400);
 
 // ---------- baixar app (ícone na tela inicial) ----------
 let pedidoInstalar=null;
@@ -541,37 +554,74 @@ function esperarAnfitriao(sala,ms){return new Promise(res=>{let fim=false,un=nul
  try{un=sala.onPeers(ch=>ver(ch.peers));ver(sala.peers());}catch(e){}
  const iv=setInterval(()=>{try{ver(sala.peers());}catch(e){}},500);
  setTimeout(()=>{clearInterval(iv);if(!fim){fim=true;try{un&&un();}catch(e){}res({ok:false,vistos});}},ms);});}
+
+// ---- terceiro caminho: servidor público de mensagens (funciona em qualquer rede, inclusive 4G) ----
+function carregarScript(src){return new Promise((res,rej)=>{const e=document.createElement('script');e.src=src;e.onload=res;e.onerror=rej;document.head.appendChild(e);});}
+let mqttLib=null;
+function obterMqtt(){if(window.mqtt&&window.mqtt.connect)return Promise.resolve(window.mqtt);
+ if(!mqttLib)mqttLib=carregarScript('https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js').then(()=>window.mqtt||null).catch(()=>{mqttLib=null;return null;});return mqttLib;}
+const BROKERS=['wss://broker.hivemq.com:8884/mqtt','wss://broker.emqx.io:8084/mqtt','wss://test.mosquitto.org:8081'];
+function salaMqtt(codigo){return new Promise(async(res,rej)=>{
+ const lib=await obterMqtt();if(!lib||!lib.connect){rej({type:'nao-carregou'});return;}
+ const eu='m'+Math.random().toString(36).slice(2,10),base='arrancadabr/v2/'+codigo+'/p/';
+ let cli=null,ok=false,my={},tmr=null,pend=false,ult=0;const peers=new Map(),hs=[];const dec=new TextDecoder();
+ const snap=()=>[Object.freeze({peer:eu,sameTab:true,isMe:true,presence:my})].concat([...peers.values()].map(p=>p.obj));
+ const avisar=(j,l,u)=>{const ps=snap();hs.slice().forEach(h=>{try{h({peers:ps,joined:j||[],left:l||[],updated:u||[]});}catch(e){}});};
+ const enviar=()=>{pend=false;if(!cli||!cli.connected)return;ult=performance.now();try{cli.publish(base+eu,JSON.stringify(my),{qos:0});}catch(e){}};
+ const agendar=()=>{const dt=performance.now()-ult;if(dt>=90)enviar();else if(!pend){pend=true;setTimeout(enviar,90-dt);}};
+ const R={name:'mqtt-'+codigo,peers:()=>snap(),
+  presence:async p=>{const n=Object.assign({},my,p);for(const k in p)if(p[k]===null)delete n[k];my=n;agendar();},
+  onPeers:h=>{hs.push(h);setTimeout(()=>{try{h({peers:snap(),joined:[],left:[],updated:[]});}catch(e){}},0);return()=>{const i=hs.indexOf(h);if(i>=0)hs.splice(i,1);};},
+  leave:async()=>{clearInterval(tmr);try{cli&&cli.publish(base+eu,'null');}catch(e){}setTimeout(()=>{try{cli&&cli.end(true);}catch(e){}},300);},
+  emit:async()=>{},on:()=>()=>{}};
+ const tentar=i=>{if(i>=BROKERS.length){rej({type:'sem-conexao'});return;}
+  let c;try{c=lib.connect(BROKERS[i],{clientId:eu+i,clean:true,connectTimeout:6000,reconnectPeriod:2000,keepalive:20,will:{topic:base+eu,payload:'null',qos:0,retain:false}});}catch(e){tentar(i+1);return;}
+  const to=setTimeout(()=>{if(!ok){try{c.end(true);}catch(e){}tentar(i+1);}},7000);
+  c.on('connect',()=>{if(ok)return;ok=true;clearTimeout(to);cli=c;c.subscribe(base+'+',{qos:0});enviar();
+   tmr=setInterval(()=>{enviar();const t=performance.now(),saiu=[];for(const [k,p] of peers)if(t-p.t>6000){peers.delete(k);saiu.push(p.obj);}if(saiu.length)avisar([],saiu,[]);},1000);
+   res(R);});
+  c.on('message',(top,msg)=>{const id=top.slice(base.length);if(!id||id===eu)return;let pr=null;try{pr=JSON.parse(typeof msg==='string'?msg:dec.decode(msg));}catch(e){return;}
+   if(!pr||typeof pr!=='object'){const p=peers.get(id);if(p){peers.delete(id);avisar([],[p.obj],[]);}return;}
+   const novo=!peers.has(id),obj=Object.freeze({peer:id,sameTab:false,isMe:false,presence:Object.freeze(pr)});peers.set(id,{obj,t:performance.now()});
+   avisar(novo?[obj]:[],[],novo?[]:[obj]);});
+  c.on('error',()=>{});};
+ tentar(0);});}
+window.ArrancadaNet={salaMqtt:(c)=>salaMqtt(c),esperar:(s,m)=>esperarAnfitriao(s,m)};
+function tentarMqtt(codigo){return salaMqtt(codigo).then(s=>({sala:s}),e=>({erro:(e&&e.type)||'rede'}));}
+function comTempo(p,ms,tarde){let fim=false;return Promise.race([p.then(r=>{if(fim&&r&&r.sala&&tarde)tarde(r.sala);fim=true;return r;}),new Promise(r=>setTimeout(()=>{if(!fim){fim=true;r({erro:'timeout'});}},ms))]);}
 const NOME_ERRO={indisponivel:'indisponível',falhou:'falhou','nao-carregou':'não carregou',timeout:'sem resposta',network:'bloqueada',
  'server-error':'servidor fora do ar','socket-error':'bloqueada','socket-closed':'bloqueada','browser-incompatible':'navegador não suporta'};
-function diag(rs,pr){const t=(r)=>r.sala?'✅':'❌ '+(NOME_ERRO[r.erro]||r.erro||'?');
- return `<br><small style="opacity:.75">Conexão pelo Claude: ${t(rs)} · Conexão direta: ${t(pr)}</small>`;}
-const MSG_LOGIN='🔑 Para correr online, faça login no Claude.<br><small>Toque em <b>Entrar</b> lá em cima, faça login e abra o jogo de novo. Precisa fazer isso <b>nos dois celulares</b> (pode ser a mesma conta).</small>';
-const MSG_FALHA='😕 Não deu para conectar.<br><small>Os dois celulares precisam de internet. Se continuar, abram o jogo <b>pelo app do Claude, logados</b>, nos dois celulares.</small>';
+function diag(rs,pr,ms){const t=(r)=>r.sala?'✅':'❌ '+(NOME_ERRO[r.erro]||r.erro||'?');
+ return `<br><small style="opacity:.75">Claude: ${t(rs)} · Direta: ${t(pr)}`+(ms?` · Servidor: ${t(ms)}`:'')+`</small>`;}
+const MSG_LOGIN='🔑 Para correr online, use o app novo: <b>celobuss-ctrl.github.io/arrancada-brasil</b> (não precisa de login). Ou faça login no Claude.<br><small>Toque em <b>Entrar</b> lá em cima, faça login e abra o jogo de novo. Precisa fazer isso <b>nos dois celulares</b> (pode ser a mesma conta).</small>';
+const MSG_FALHA='😕 Não deu para conectar.<br><small>Confira se os dois celulares têm internet e se os dois abriram <b>celobuss-ctrl.github.io/arrancada-brasil</b> na versão mais nova.</small>';
 window.criarSala=async function(){
  guardarApelido();msgNet('Conectando... (pode levar até 15 segundos)');
+ const largar=s=>{try{s.leave();}catch(e){}};
  for(let i=0;i<4;i++){const c=String(1000+Math.floor(Math.random()*9000));
-  const [rs,pr]=await Promise.all([tentarRoom(c),tentarPeer(c,true)]);
-  if(pr.erro==='unavailable-id'){if(rs.sala)try{rs.sala.leave();}catch(e){}continue;}
-  const salas=[rs.sala,pr.sala].filter(Boolean);
+  const [rs,pr,ms]=await Promise.all([comTempo(tentarRoom(c),11000,largar),comTempo(tentarPeer(c,true),12000,largar),comTempo(tentarMqtt(c),15000,largar)]);
+  if(pr.erro==='unavailable-id'){[rs,ms].forEach(r=>r.sala&&largar(r.sala));continue;}
+  const salas=[rs.sala,pr.sala,ms.sala].filter(Boolean);
   if(salas.length){await entrar(c,true,combinar(salas));
-   msgNet('🟢 Corrida aberta'+(rs.sala?' pelo Claude':'')+(pr.sala?(rs.sala?' e':'')+' por conexão direta':'')+'. Esperando o outro celular...');return;}
-  msgNet((rs.erro==='indisponivel'?MSG_LOGIN:MSG_FALHA)+diag(rs,pr));return;}
+   msgNet('🟢 Corrida aberta. Esperando o outro celular...'+diag(rs,pr,ms));return;}
+  msgNet(MSG_FALHA+diag(rs,pr,ms));return;}
  msgNet(MSG_FALHA);
 };
 window.entrarSala=async function(){
  guardarApelido();const c=(document.getElementById('codigo').value||'').replace(/\D/g,'');
  if(c.length!==4){msgNet('Digite o código de 4 números.');return;}
+ const semHost=w=>({erro:w.vistos?'não achou quem criou':'sala vazia'});
  msgNet('Procurando a corrida...');
- const rs=await tentarRoom(c);
- let semHost=null;
- if(rs.sala){msgNet('Procurando a corrida... (pelo Claude)');const w=await esperarAnfitriao(rs.sala,12000);if(w.ok){await entrar(c,false,rs.sala);return;}
-  semHost={erro:w.vistos?'entrou, mas não achou quem criou ('+w.vistos+' na sala)':'entrou, mas a sala está vazia'};try{rs.sala.leave();}catch(e){}}
+ const rs=await tentarRoom(c);let rd=rs;
+ if(rs.sala){const w=await esperarAnfitriao(rs.sala,6000);if(w.ok){await entrar(c,false,rs.sala);return;}rd=semHost(w);try{rs.sala.leave();}catch(e){}}
+ msgNet('Procurando a corrida... (servidor)');
+ const ms=await comTempo(tentarMqtt(c),16000,s=>{try{s.leave();}catch(e){}});let md=ms;
+ if(ms.sala){const w=await esperarAnfitriao(ms.sala,8000);if(w.ok){await entrar(c,false,ms.sala);return;}md=semHost(w);try{ms.sala.leave();}catch(e){}}
  msgNet('Procurando a corrida... (conexão direta)');
  const pr=await tentarPeer(c,false);
  if(pr.sala){await entrar(c,false,pr.sala);return;}
- if(pr.erro==='peer-unavailable')msgNet(MSG_SEM_CODIGO+diag(semHost||rs,pr));
- else if(pr.erro==='sem-conexao')msgNet(MSG_BLOQUEADO+diag(semHost||rs,pr));
- else msgNet((rs.erro==='indisponivel'?MSG_LOGIN:MSG_FALHA)+diag(semHost||rs,pr));
+ const base=pr.erro==='peer-unavailable'?MSG_SEM_CODIGO:pr.erro==='sem-conexao'?MSG_BLOQUEADO:MSG_FALHA;
+ msgNet(base+diag(rd,pr,md));
 };
 obterRoom2();
 })();
