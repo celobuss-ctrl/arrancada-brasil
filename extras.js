@@ -1,7 +1,7 @@
 // ================== EXTRAS v1.2: progresso, app, laterais, mapa ==================
 (function(){
 'use strict';
-const VERSAO='1.8';
+const VERSAO='1.9';
 const URL_APP_NOVO='https://celobuss-ctrl.github.io/arrancada-brasil/';
 const URL_JOGO=location.hostname.endsWith('github.io')?location.href.split('#')[0]:'https://claude.ai/artifact/8bkCQKBSMYVbUBwdF1BkDs';
 
@@ -271,8 +271,10 @@ function lateral(g,c,cor){
  DES.opala.body=[[0,.3],[0,.82],[.05,.88],[.75,.92],[1.45,1.29],[1.7,1.37],[2.35,1.37],[2.55,1.28],[2.85,.98],[4.35,.9],[4.58,.85],[4.6,.55],[4.55,.27],[.05,.26]];
  DES.opala.vidros[0]=[[1.25,.96],[1.55,1.27],[1.97,1.3],[1.97,.96]];
  // Gol quadrado: tampa traseira mais em pé
- DES.gol.body=[[0,.24],[0,.92],[.08,1.12],[.3,1.33],[.45,1.37],[1.85,1.38],[2.0,1.33],[2.5,.98],[3.6,.88],[3.79,.82],[3.81,.4],[3.75,.24]];
- DES.gol.vidros[0]=[[.3,1.0],[.48,1.3],[1.08,1.31],[1.08,.99]];
+ // Gol GTI quadrado (3 portas): teto termina cedo e o vidro traseiro desce inclinado até a tampa (não é Parati)
+ DES.gol.body=[[0,.24],[0,.86],[.04,.95],[.5,1.2],[.92,1.35],[1.08,1.38],[1.85,1.38],[2.0,1.33],[2.5,.98],[3.6,.88],[3.79,.82],[3.81,.4],[3.75,.24]];
+ DES.gol.vidros=[[[.66,1.0],[.98,1.3],[1.1,1.31],[1.1,.99]],[[1.2,.99],[1.2,1.31],[1.9,1.31],[2.38,.99]]];
+ DES.gol.portas=[1.15,2.45];
  // Chevette: vidro traseiro bem inclinado e porta-malas curto
  DES.chevette.body=[[0,.3],[0,.75],[.05,.86],[.8,.9],[1.2,1.24],[1.45,1.31],[2.3,1.32],[2.5,1.25],[2.95,.93],[3.9,.83],[4.15,.78],[4.19,.55],[4.15,.25],[.05,.25]];
  DES.chevette.vidros[0]=[[1.24,.93],[1.46,1.24],[1.95,1.25],[1.95,.93]];
@@ -400,6 +402,21 @@ function faces(g,c,cor){
   {nome:'Tio do Camaro',carro:'camaro',nv:3,hab:.94,premio:2800,cor:'#1a1a1a'});
 }catch(e){console.log('carros novos',e);}})();
 
+
+// ================== BYD SEAL (elétrico) ==================
+(function(){try{
+ DES.seal={L:4.8,eixos:[.95,3.87],r:.345,cint:1.04,roda:'raios5',
+  body:[[0,.33],[0,.9],[.06,1.0],[.5,1.05],[1.05,1.32],[1.5,1.44],[2.3,1.46],[2.6,1.4],[3.4,1.0],[4.4,.86],[4.72,.72],[4.8,.5],[4.72,.3],[.1,.3]],
+  vidros:[[[1.05,1.07],[1.35,1.33],[1.6,1.4],[1.6,1.07]],[[1.68,1.07],[1.68,1.42],[2.4,1.43],[2.4,1.07]],[[2.48,1.07],[2.48,1.43],[2.65,1.39],[3.35,1.05]]],
+  portas:[1.64,2.44,3.4],farol:{p:[[4.3,.86],[4.72,.76],[4.76,.7],[4.4,.78]]},lanterna:{p:[[0,.92],[.3,1.0],[.35,1.03],[0,.98]]},
+  pf:[4.5,4.82,.3,.5,'cor'],pt:[-.01,.32,.3,.5,'cor']};
+ LARG.seal=1.88;FORMA.seal={n:.3,t:.2,ln:.95,lt:.7,teto:.16};
+ if(typeof MOTOR!=='undefined')MOTOR.seal={cil:2,idle:1400,grave:2.4};
+ LAT.seal={moldura:'cromo',coluna:1,saia:1,tampa:1};
+ FACE.seal={f:[['par',.8,.06,.5,.97,'farol'],['meio',.42,.08,.6,0,'grade']],t:[['meio',.965,.035,.97,0,'lant'],['par',.93,.08,.62,.98,'lant']]};
+ if(!CARROS.some(c=>c.id==='seal'))CARROS.push({id:'seal',nome:'BYD Seal (elétrico)',ano:2024,cv:531,kg:2185,vmax:180,tipo:'sedan',cor:'#9eb7c9',red:16000});
+ if(typeof RIVAIS!=='undefined'&&!RIVAIS.some(r=>r.carro==='seal'))RIVAIS.splice(RIVAIS.length-1,0,{nome:'Elétrico Silencioso',carro:'seal',nv:3,hab:.95,premio:3000,cor:'#9eb7c9'});
+}catch(e){console.log('byd',e);}})();
 // ================== MAIS PEÇAS ==================
 (function(){try{
  [{id:'injecao',nome:'Injeção programável',ico:'💻',max:3,preco:500,desc:'+6% de potência por nível'},
