@@ -1,0 +1,482 @@
+// ================== EXTRAS v1.2: progresso, app, laterais, mapa ==================
+(function(){
+'use strict';
+const VERSAO='1.6';
+const URL_JOGO=location.hostname.endsWith('github.io')?location.href.split('#')[0]:'https://claude.ai/artifact/8bkCQKBSMYVbUBwdF1BkDs';
+
+// ---------- estilos ----------
+const st=document.createElement('style');
+st.textContent=`#menu{justify-content:flex-start}#menu>:first-child{margin-top:auto}#menu>:last-child{margin-bottom:auto}
+.modalX{position:fixed;inset:0;background:#000c;z-index:50;display:none;align-items:center;justify-content:center;padding:14px}
+.modalX.ativo{display:flex}
+.modalX .caixa{background:#1f242b;border:3px solid #ffd23f;border-radius:18px;padding:18px;max-width:440px;width:100%;max-height:92vh;overflow:auto;text-align:center}
+.modalX h3{margin:0 0 8px;font-size:22px}
+.modalX textarea{width:100%;height:84px;margin:6px 0;border-radius:10px;border:2px solid #555;background:#111;color:#7CFC7C;font:12px monospace;padding:8px;user-select:text;-webkit-user-select:text;resize:none}
+.modalX ol{text-align:left;line-height:1.5;padding-left:22px;margin:10px 0}
+.modalX .ok{color:#7CFC7C;font-weight:800}.modalX .erro{color:#ff8a80;font-weight:800}
+.menuMini{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.menuMini .btn{min-width:115px;font-size:16px;padding:12px 14px}
+.versao{font-size:12px;opacity:.5}`;
+document.head.appendChild(st);
+
+// ---------- janela ----------
+function fechar(){const m=document.getElementById('modalX');if(m)m.classList.remove('ativo');}
+function modal(html){
+ let m=document.getElementById('modalX');
+ if(!m){m=document.createElement('div');m.id='modalX';m.className='modalX';document.body.appendChild(m);
+  m.addEventListener('click',e=>{if(e.target===m)fechar();});}
+ m.innerHTML='<div class="caixa">'+html+'<div class="botoes" style="margin-top:14px"><button class="btn cinza peq" id="mxFechar">Fechar</button></div></div>';
+ m.classList.add('ativo');m.querySelector('#mxFechar').onclick=fechar;return m;
+}
+
+// ---------- progresso: código para transferir ----------
+const b64e=s=>btoa(unescape(encodeURIComponent(s)));
+const b64d=s=>decodeURIComponent(escape(atob(s)));
+const inteiro=(v,a,b,p)=>Number.isInteger(v)?Math.max(a,Math.min(b,v)):p;
+function gerarCodigo(){
+ CARROS.forEach(c=>dadosCarro(c.id));
+ return 'ARB1-'+b64e(JSON.stringify({v:1,grana:S.grana,sel:S.sel,sel2:S.sel2,fase:S.fase,apelido:S.apelido,carros:S.carros}));
+}
+function lerCodigo(txt){
+ const t=String(txt||'').replace(/\s+/g,''),m=t.match(/^ARB1-?([A-Za-z0-9+/=]+)$/i);if(!m)return null;
+ let d;try{d=JSON.parse(b64d(m[1]));}catch(e){return null;}
+ return d&&typeof d==='object'&&d.carros&&typeof d.carros==='object'?d:null;
+}
+// junta o progresso: fica sempre com o melhor dos dois (não perde nada)
+function juntar(d){
+ const ids=CARROS.map(c=>c.id);
+ if(Number.isFinite(d.grana))S.grana=Math.max(S.grana,Math.min(1e9,Math.max(0,Math.floor(d.grana))));
+ for(const id of ids){
+  const x=d.carros[id];if(!x||typeof x!=='object')continue;const a=dadosCarro(id);
+  UPS.forEach(u=>{a[u.id]=Math.max(a[u.id]|0,inteiro(x[u.id],0,u.max,0));});
+  if(typeof x.cor==='string'&&/^#[0-9a-fA-F]{6}$/.test(x.cor))a.cor=x.cor;
+  if(Array.isArray(x.tem))x.tem.forEach(k=>{if(typeof k!=='string')return;const i=k.indexOf(':'),cat=k.slice(0,i),val=k.slice(i+1);
+   if(VIS[cat]&&VIS[cat].ops.some(o=>o[0]===val)&&!a.tem.includes(k))a.tem.push(k);});
+  if(x.vis&&typeof x.vis==='object'){const v=visLimpo(x.vis);
+   for(const k in v){if(VIS[k].ops.some(o=>o[0]===v[k]&&o[2]===0)||a.tem.includes(k+':'+v[k]))a.vis[k]=v[k];}}
+  const n=inteiro(x.num,1,99,0);if(n)a.num=n;
+ }
+ if(ids.includes(d.sel))S.sel=d.sel;if(ids.includes(d.sel2))S.sel2=d.sel2;
+ S.fase=Math.max(S.fase|0,inteiro(d.fase,0,1e6,0));
+ if(typeof d.apelido==='string'&&d.apelido.trim())S.apelido=d.apelido.trim().slice(0,14);
+ salvar();
+}
+function copiar(txt,ta,msg,okTxt){
+ const ok=()=>{msg.className='ok';msg.textContent=okTxt;};
+ const manual=()=>{try{ta.focus();ta.select();ta.setSelectionRange(0,txt.length);if(document.execCommand('copy')){ok();return;}}catch(e){}
+  msg.className='erro';msg.textContent='Segure o dedo no código, escolha "Selecionar tudo" e depois "Copiar".';};
+ if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(ok,manual);else manual();
+}
+function abrirProgresso(){
+ const cod=gerarCodigo();
+ const m=modal(`<h3>💾 Progresso</h3>
+  <p class="dica" style="margin:0 auto 10px">Tudo que você melhora fica <b>salvo sozinho neste celular</b>. Para levar as melhorias para outro lugar (do app do Claude para o link, ou para outro celular), copie o código aqui e cole lá.</p>
+  <b>1. Meu código</b><textarea id="mxCod" readonly></textarea>
+  <button class="btn amarelo peq" id="mxCopiar">📋 Copiar meu código</button>
+  <div style="height:16px"></div>
+  <b>2. Trouxe um código de outro lugar?</b><textarea id="mxCola" placeholder="Cole aqui o código (começa com ARB1-)"></textarea>
+  <button class="btn azul peq" id="mxUsar">✅ Usar este código</button>
+  <div id="mxMsg" style="margin-top:10px"></div>`);
+ const ta=m.querySelector('#mxCod'),msg=m.querySelector('#mxMsg');ta.value=cod;
+ m.querySelector('#mxCopiar').onclick=()=>copiar(ta.value,ta,msg,'Código copiado! Agora abra o jogo no outro lugar, toque em 💾 Progresso e cole no campo 2.');
+ m.querySelector('#mxUsar').onclick=()=>{
+  const d=lerCodigo(m.querySelector('#mxCola').value);
+  if(!d){msg.className='erro';msg.textContent='Código inválido. Copie ele inteiro e tente de novo.';return;}
+  juntar(d);msg.className='ok';msg.textContent='Pronto! Melhorias transferidas e salvas neste celular. 🎉';
+  ta.value=gerarCodigo();m.querySelector('#mxCola').value='';
+  const g=document.getElementById('grMenu');if(g)g.textContent='💰 '+fmt(S.grana);
+ };
+}
+
+// ---------- baixar app (ícone na tela inicial) ----------
+let pedidoInstalar=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();pedidoInstalar=e;});
+function abrirApp(){
+ const ua=navigator.userAgent,ios=/iPhone|iPad|iPod/i.test(ua)||(/Macintosh/.test(ua)&&'ontouchend' in document);
+ const passos=ios
+  ?'<ol><li>Abra o link do jogo no <b>Safari</b>.</li><li>Toque em <b>Compartilhar</b> (o quadrado com a seta ↑).</li><li>Escolha <b>Adicionar à Tela de Início</b> e toque em <b>Adicionar</b>.</li></ol>'
+  :'<ol><li>Abra o link do jogo no <b>Chrome</b>.</li><li>Toque nos <b>três pontinhos ⋮</b> lá em cima.</li><li>Escolha <b>Adicionar à tela inicial</b> (ou <b>Instalar app</b>) e confirme.</li></ol>';
+ const m=modal(`<h3>📲 Baixar o app</h3>
+  <p class="dica" style="margin:0 auto">Coloque o Arrancada Brasil na tela do celular, com ícone, igual a um aplicativo.</p>
+  ${pedidoInstalar?'<div style="margin:12px 0"><button class="btn amarelo" id="mxInst">📲 INSTALAR AGORA</button></div>':''}
+  ${passos}
+  <button class="btn peq" id="mxLink">🔗 Copiar link do jogo</button>
+  <textarea id="mxUrl" readonly style="height:40px"></textarea>
+  <div id="mxMsg"></div>
+  <p class="dica" style="margin:10px auto 0"><small>O progresso fica salvo no navegador onde você joga. Se trocar de lugar, use <b>💾 Progresso</b> para levar suas melhorias.</small></p>`);
+ const ta=m.querySelector('#mxUrl'),msg=m.querySelector('#mxMsg');ta.value=URL_JOGO;
+ m.querySelector('#mxLink').onclick=()=>copiar(URL_JOGO,ta,msg,'Link copiado! Cole no navegador.');
+ const bi=m.querySelector('#mxInst');
+ if(bi)bi.onclick=async()=>{try{pedidoInstalar.prompt();await pedidoInstalar.userChoice;}catch(e){}pedidoInstalar=null;fechar();};
+}
+
+// ---------- botões no menu ----------
+(function(){
+ const menu=document.getElementById('menu'),dica=menu&&menu.querySelector('.dica');if(!dica)return;
+ const box=document.createElement('div');box.className='menuMini';
+ box.innerHTML='<button class="btn cinza" id="bProg">💾 Progresso</button><button class="btn" id="bApp" style="background:#00897b;box-shadow:0 5px 0 #00564d">📲 Baixar app</button>';
+ menu.insertBefore(box,dica);
+ box.querySelector('#bProg').onclick=abrirProgresso;box.querySelector('#bApp').onclick=abrirApp;
+ const v=document.createElement('div');v.className='versao';v.textContent='versão '+VERSAO;menu.appendChild(v);
+})();
+
+// ================== LATERAIS DOS CARROS ==================
+// detalhes de cada modelo: molduras dos vidros, colunas, frisos, saias, piscas e tampa de combustível
+const LAT={
+ fusca:{moldura:'cromo',estribo:1,frisos:[[.74,'cromo']],respiros:1},
+ uno:{moldura:'preto',coluna:1,pisca:1,tampa:1,antena:1},
+ chevette:{moldura:'cromo',frisos:[[.6,'cromo']],tampa:1},
+ saveiro:{moldura:'preto',pisca:1,saia:1,tampa:1,lantLat:[.0,.07,.64,.95]},
+ gol:{moldura:'preto',coluna:1,pisca:1,saia:1,tampa:1,labioPreto:1,antena:1},
+ p307:{moldura:'preto',coluna:1,pisca:1,frisos:[[.6,'preto']],tampa:1,lantLat:[.02,.16,.86,1.18]},
+ omega:{moldura:'cromo',coluna:1,pisca:1,tampa:1,lantLat:[.01,.24,.7,.9],antena:1},
+ opala:{moldura:'cromo',frisos:[[.8,'cromo']],tampa:1},
+ p408:{moldura:'cromo',coluna:1,pisca:1,saia:1,tampa:1,lantLat:[.06,.3,.87,.97]},
+};
+// lê a superfície lateral da carroceria 3D: devolve a meia-largura (z) em cada ponto (x,y)
+function mapaLateral(body){
+ const pos=body.geometry.attributes.position,x0=pos.getX(0);
+ let R=1;while(R<pos.count&&Math.abs(pos.getX(R)-x0)<1e-7)R++;
+ const K=(R+2)/2;if(!Number.isInteger(K)||K<4)return null;
+ const sl=[];
+ for(let i=0;(i+1)*R<=pos.count;i++){const x=pos.getX(i*R);if(sl.length&&x<=sl[sl.length-1].x)break;
+  const pts=[];for(let j=0;j<K;j++)pts.push([pos.getY(i*R+j),pos.getZ(i*R+j)]);sl.push({x,pts});}
+ if(sl.length<4)return null;
+ const zEm=(pts,y)=>{let b=0;for(let j=0;j<pts.length-1;j++){const a=pts[j],c=pts[j+1],lo=Math.min(a[0],c[0]),hi=Math.max(a[0],c[0]);
+   if(y<lo||y>hi)continue;const z=hi-lo<1e-6?Math.max(a[1],c[1]):a[1]+(c[1]-a[1])*(y-a[0])/(c[0]-a[0]);if(z>b)b=z;}return b;};
+ return(x,y)=>{if(x<=sl[0].x)return zEm(sl[0].pts,y);const n=sl.length;if(x>=sl[n-1].x)return zEm(sl[n-1].pts,y);
+  let lo=0,hi=n-1;while(hi-lo>1){const m=(lo+hi)>>1;if(sl[m].x<=x)lo=m;else hi=m;}
+  const t=(x-sl[lo].x)/(sl[hi].x-sl[lo].x),za=zEm(sl[lo].pts,y),zb=zEm(sl[hi].pts,y);
+  if(za<.05||zb<.05)return Math.min(za,zb);return za+(zb-za)*t;};
+}
+function lateral(g,c,cor){
+ const cfg=LAT[c.id];if(!cfg)return;
+ const body=g.inner.children.find(o=>o.userData&&o.userData.semMolde);if(!body)return;
+ const zl=mapaLateral(body);if(!zl)return;
+ const d=g.d,inner=g.inner,L=d.L;
+ const M={cromo:new THREE.MeshStandardMaterial({color:0xeeeeee,metalness:1,roughness:.12}),
+  preto:new THREE.MeshStandardMaterial({color:0x0c0c0c,metalness:.2,roughness:.45}),
+  borracha:new THREE.MeshStandardMaterial({color:0x111111,roughness:.85}),
+  lant:new THREE.MeshPhysicalMaterial({color:0x9a0000,emissive:0xff1a1a,emissiveIntensity:.45,roughness:.15,clearcoat:1}),
+  pisca:new THREE.MeshPhysicalMaterial({color:0xff9100,emissive:0xff6d00,emissiveIntensity:.35,roughness:.15,clearcoat:1}),
+  tinta:new THREE.MeshPhysicalMaterial({color:corL(cor),metalness:.45,roughness:.3,clearcoat:1,clearcoatRoughness:.05})};
+ const add=m=>{m.castShadow=false;m.receiveShadow=true;inner.add(m);return m;};
+ const naRoda=(x,y,folga)=>d.eixos.some(e=>Math.abs(x-e)<d.r*(1.2+(folga||0))&&y<d.r*2.3);
+ // peça fina colada na lateral, dos dois lados, seguindo a inclinação da carroceria
+ const tira=(x1,y1,x2,y2,alt,prof,salto,mat,lados)=>{
+  const dx=x2-x1,dy=y2-y1,len=Math.hypot(dx,dy);if(len<.008)return;
+  const mx=(x1+x2)/2,my=(y1+y2)/2,z=zl(mx,my);if(z<.15)return;
+  const z2=zl(mx,my+.04);let dz=z2>.1?(z2-z)/.04:0;dz=Math.max(-1.2,Math.min(.3,dz));
+  for(const s of (lados||[-1,1])){const m=new THREE.Mesh(new THREE.BoxGeometry(len+.006,alt,prof),mat);
+   m.position.set(mx,my,s*(z+salto));m.rotation.set(s*Math.atan(dz),0,Math.atan2(dy,dx));add(m);}};
+ // linha ao longo do carro (frisos, saias), em pedaços para acompanhar a curva
+ const linha=(y,x0,x1,alt,prof,salto,mat,pularRoda)=>{for(let x=x0;x<x1-.01;x+=.16){const xe=Math.min(x1,x+.16),xm=(x+xe)/2;
+   if(pularRoda&&naRoda(xm,y))continue;tira(x,y,xe,y,alt,prof,salto,mat);}};
+ // molduras dos vidros
+ const mold=M[cfg.moldura]||M.preto,esp=cfg.moldura==='cromo'?.032:.028;
+ const xsV=d.vidros.map(v=>[Math.min(...v.map(p=>p[0])),Math.max(...v.map(p=>p[0]))]);
+ for(const v of d.vidros)for(let i=0;i<v.length;i++){const a=v[i],b=v[(i+1)%v.length];
+  if(cfg.hardtop&&Math.abs(a[0]-b[0])<.02&&xsV.some(r=>r[0]>a[0]+.02?Math.abs(r[0]-a[0])<.15:Math.abs(r[1]-a[0])<.15&&r[1]<a[0]-.02))continue;
+  tira(a[0],a[1],b[0],b[1],esp,.012,.006,mold);}
+ // colunas pretas entre os vidros (carros mais novos)
+ if(cfg.coluna){const vs=d.vidros.map(v=>({x0:Math.min(...v.map(p=>p[0])),x1:Math.max(...v.map(p=>p[0])),y0:Math.min(...v.map(p=>p[1])),y1:Math.max(...v.map(p=>p[1]))})).sort((a,b)=>a.x0-b.x0);
+  for(let i=0;i<vs.length-1;i++){const A=vs[i],B=vs[i+1],gap=B.x0-A.x1;if(gap<=0||gap>.25)continue;
+   const y0=Math.max(A.y0,B.y0),y1=Math.min(A.y1,B.y1)-.03;
+   for(let y=y0;y<y1-.01;y+=.08){const ye=Math.min(y1,y+.08);tira(A.x1-.005,(y+ye)/2,B.x0+.005,(y+ye)/2,ye-y+.004,.008,.004,M.preto);}}}
+ // frisos laterais
+ for(const [y,t] of (cfg.frisos||[]))linha(y,.3,L-.35,t==='cromo'?.025:.05,.02,.008,M[t],true);
+ // saias laterais
+ if(cfg.saia)linha(.34,d.eixos[0]+d.r*1.2,d.eixos[1]-d.r*1.2,.09,.035,.012,M.preto,false);
+ // pisca lateral no para-lama dianteiro
+ if(cfg.pisca){const x=d.eixos[1]-d.r*1.5,y=d.r*2.05,z=zl(x,y);
+  if(z>.15)for(const s of [-1,1]){const m=new THREE.Mesh(new THREE.SphereGeometry(.05,14,8),M.pisca);m.scale.set(1,.5,.25);m.position.set(x,y,s*(z+.004));add(m);}}
+ // tampa do combustível (lado direito do carro, o que aparece na câmera)
+ if(cfg.tampa){const x=d.eixos[0]+d.r*.25,y=Math.min(d.cint-.13,d.r*2.3+.12),z=zl(x,y);
+  if(z>.15){const tg=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,.012,24),M.tinta);tg.rotation.x=Math.PI/2;tg.position.set(x,y,z+.004);add(tg);
+   const an=new THREE.Mesh(new THREE.TorusGeometry(.076,.006,6,24),M.preto);an.position.set(x,y,z+.006);add(an);}}
+
+ // para-lamas do Fusca: peças separadas, com farol em cima do da frente e lanterna no de trás
+ if(cfg.paralamas){
+  for(const [e,fr] of [[d.eixos[0],0],[d.eixos[1],1]]){
+   const rx=fr?.7:.68,ry=fr?.55:.5,yb=.42;
+   const ri=d.r*1.16;
+   const g2=new THREE.Shape();g2.moveTo(e-rx,yb);
+   for(let k=0;k<=24;k++){const a=Math.PI-k/24*Math.PI;g2.lineTo(e+rx*Math.cos(a),yb+ry*Math.sin(a));}
+   g2.lineTo(e+ri,Math.max(yb,d.r));for(let k=0;k<=24;k++){const a=k/24*Math.PI;g2.lineTo(e+ri*Math.cos(a),d.r+ri*Math.sin(a));}
+   g2.lineTo(e-rx,yb);
+   const z0=zl(e,.75),prof=.16;
+   const geo=new THREE.ExtrudeGeometry(g2,{depth:prof,bevelEnabled:true,bevelThickness:.08,bevelSize:.06,bevelSegments:6,curveSegments:2});
+   for(const s of [-1,1]){const m=new THREE.Mesh(geo,M.tinta);m.position.z=s>0?z0-.12:-(z0-.12)-prof;add(m);m.castShadow=true;}
+   if(fr){ // farol redondo cromado em cima do para-lama da frente
+    const fx=e+.46,fy=yb+ry*.9;
+    for(const s of [-1,1]){const zc=s*(z0-.04);
+     const aro=new THREE.Mesh(new THREE.CylinderGeometry(.095,.11,.16,24),M.cromo);aro.rotation.z=Math.PI/2;aro.position.set(fx-.04,fy,zc);add(aro);
+     const lente=new THREE.Mesh(new THREE.SphereGeometry(.09,20,12,0,Math.PI*2,0,Math.PI/2),new THREE.MeshPhysicalMaterial({color:0xf4f8ff,emissive:0xfff3d0,emissiveIntensity:.4,roughness:.05,clearcoat:1}));
+     lente.rotation.z=-Math.PI/2;lente.position.set(fx+.04,fy,zc);add(lente);}
+   }else{ // lanterna em cima do para-lama de trás
+    const lx=e-.5,ly=yb+ry*.62;
+    for(const s of [-1,1]){const l=new THREE.Mesh(new THREE.SphereGeometry(.07,16,10),new THREE.MeshPhysicalMaterial({color:0x9a0000,emissive:0xff1a1a,emissiveIntensity:.45,roughness:.15,clearcoat:1}));
+     l.scale.set(.6,1.4,.9);l.position.set(lx,ly,s*(z0-.01));add(l);}}
+  }
+ }
+
+ // ---- v1.4: mais realismo ----
+ // borda (lábio) em volta das caixas de roda
+ if(!cfg.paralamas){const lip=cfg.labioPreto?M.preto:M.tinta;
+  for(const e of d.eixos){const R=d.r*1.16,z=zl(e,d.r*2.05);if(z<.15)continue;
+   for(const s of [-1,1]){const arc=Math.PI*.92,t=new THREE.Mesh(new THREE.TorusGeometry(R,.026,8,28,arc),lip);
+    t.rotation.z=(Math.PI-arc)/2;t.position.set(e,d.r,s*(z+.006));t.scale.z=1.6;add(t);
+    const fundo=new THREE.Mesh(new THREE.CircleGeometry(R*.98,28,0,Math.PI),M.borracha);fundo.position.set(e,d.r,s*(z-.16));if(s<0)fundo.rotation.y=Math.PI;add(fundo);}}}
+ // soleira escura embaixo das portas
+ if(!cfg.saia&&!cfg.estribo)linha(.33,d.eixos[0]+d.r*1.25,d.eixos[1]-d.r*1.25,.06,.02,.006,M.borracha,false);
+ // borracha preta entre vidro e lataria (linha de cintura)
+ {const vs=d.vidros;const y0=Math.min(...vs.map(v=>Math.min(...v.map(p=>p[1]))))-.012;
+  const x0=Math.min(...vs.map(v=>Math.min(...v.map(p=>p[0])))),x1=Math.max(...vs.map(v=>Math.max(...v.map(p=>p[0]))));
+  linha(y0,x0,x1,.018,.016,.008,M.borracha,false);}
+ // lanterna traseira dobrando na lateral
+ if(cfg.lantLat){const [x0,x1,y0,y1]=cfg.lantLat;
+  for(let y=y0;y<y1-.005;y+=.05){const ye=Math.min(y1,y+.05);for(let x=x0;x<x1-.005;x+=.05){const xe=Math.min(x1,x+.05);tira(x,(y+ye)/2,xe,(y+ye)/2,ye-y+.004,.012,.005,M.lant);}}}
+ // maçaneta embutida dos carros novos (retângulo preto)
+ if(cfg.antena){const x=d.L*.62,y=zl(x,1.3)>0?1.3:1.2;const a=new THREE.Mesh(new THREE.CylinderGeometry(.006,.008,.55,6),M.preto);a.position.set(x,Math.max(...d.body.map(p=>p[1]))+.25,0);a.rotation.z=.25;add(a);}
+ // grade lateral da tampa traseira do Fusca (respiros do motor)
+ if(cfg.respiros){for(let i=0;i<4;i++){const y=.95+i*.05;tira(.18+i*.035,y,.42+i*.035,y+.05,.012,.012,.004,M.preto,[1,-1]);}}
+ // estribo do Fusca (entre os para-lamas)
+ if(cfg.estribo){const x0=d.eixos[0]+.55,x1=d.eixos[1]-.55;
+  for(let x=x0;x<x1-.01;x+=.2){const xe=Math.min(x1,x+.2),xm=(x+xe)/2,z=zl(xm,.5);if(z<.15)continue;
+   for(const s of [-1,1]){const m=new THREE.Mesh(new THREE.BoxGeometry(xe-x+.004,.05,.2),M.borracha);m.position.set(xm,.4,s*(z+.06));add(m);}}}
+}
+
+// ================== PERFIS MAIS FIÉIS AOS CARROS REAIS ==================
+(function(){try{
+ // Uno Mille: coluna traseira larga (o vidro de trás não chega na tampa)
+ DES.uno.vidros[0]=[[.25,.99],[.29,1.35],[1.24,1.36],[1.24,.99]];
+ // Peugeot 307: para-brisa bem comprido, começando quase em cima da roda da frente
+ DES.p307.body=[[.05,.28],[0,.55],[.02,.95],[.12,1.36],[.3,1.48],[1.0,1.52],[1.6,1.5],[1.78,1.46],[2.9,.97],[3.4,.9],[3.85,.8],[4.12,.63],[4.2,.45],[4.15,.27]];
+ DES.p307.vidros[2]=[[1.62,1.04],[1.62,1.45],[1.76,1.44],[2.7,1.04]];
+ DES.p307.vidros.push([[2.76,1.03],[2.84,1.0],[2.79,1.07]]);
+ // Opala SS cupê: coluna traseira longa e inclinada (fastback)
+ DES.opala.body=[[0,.3],[0,.82],[.05,.88],[.75,.92],[1.45,1.29],[1.7,1.37],[2.35,1.37],[2.55,1.28],[2.85,.98],[4.35,.9],[4.58,.85],[4.6,.55],[4.55,.27],[.05,.26]];
+ DES.opala.vidros[0]=[[1.25,.96],[1.55,1.27],[1.97,1.3],[1.97,.96]];
+ // Gol quadrado: tampa traseira mais em pé
+ DES.gol.body=[[0,.24],[0,.92],[.08,1.12],[.3,1.33],[.45,1.37],[1.85,1.38],[2.0,1.33],[2.5,.98],[3.6,.88],[3.79,.82],[3.81,.4],[3.75,.24]];
+ DES.gol.vidros[0]=[[.3,1.0],[.48,1.3],[1.08,1.31],[1.08,.99]];
+ // Chevette: vidro traseiro bem inclinado e porta-malas curto
+ DES.chevette.body=[[0,.3],[0,.75],[.05,.86],[.8,.9],[1.2,1.24],[1.45,1.31],[2.3,1.32],[2.5,1.25],[2.95,.93],[3.9,.83],[4.15,.78],[4.19,.55],[4.15,.25],[.05,.25]];
+ DES.chevette.vidros[0]=[[1.24,.93],[1.46,1.24],[1.95,1.25],[1.95,.93]];
+}catch(e){console.log('perfis',e);}})();
+LAT.opala.hardtop=1;      // Opala cupê não tem coluna no meio
+LAT.fusca.paralamas=1;    // para-lamas separados com farol em cima
+
+// ================== FRENTE E TRASEIRA DE CADA MODELO ==================
+// [tipo, y do centro, altura, z inicial (fração da meia-largura), z final, material]
+// tipos: 'par' = um de cada lado; 'meio' = peça única no centro; 'red' = farol redondo (z = centro)
+const FACE={
+ uno:{f:[['par',.76,.12,.5,.97,'farol'],['meio',.76,.11,.5,0,'grade'],['par',.52,.045,.72,.9,'pisca']],
+      t:[['par',.77,.32,.72,.98,'lant'],['meio',.47,.06,.7,0,'preto']]},
+ chevette:{f:[['par',.7,.11,.55,.95,'farol'],['meio',.7,.12,.55,0,'grade'],['par',.56,.04,.6,.85,'pisca']],
+      t:[['par',.72,.18,.62,.97,'lant']]},
+ saveiro:{f:[['par',.84,.13,.45,.97,'farol'],['meio',.82,.09,.45,0,'grade'],['meio',.48,.1,.55,0,'grade'],['par',.48,.05,.68,.85,'pisca']],
+      t:[['par',.8,.3,.78,.99,'lant']]},
+ gol:{f:[['par',.76,.12,.52,.95,'farol'],['meio',.76,.12,.52,0,'grade'],['meio',.715,.012,.52,0,'vermelho'],['par',.5,.045,.62,.85,'pisca']],
+      t:[['par',.77,.22,.6,.98,'lant'],['meio',.77,.18,.6,0,'preto']]},
+ p307:{f:[['par',.8,.15,.42,.97,'farol'],['meio',.62,.07,.3,0,'grade'],['meio',.42,.12,.55,0,'grade'],['par',.42,.06,.68,.85,'pisca']],
+      t:[['par',.98,.2,.68,.98,'lant']]},
+ omega:{f:[['par',.74,.1,.38,.97,'farol'],['meio',.74,.1,.36,0,'grade'],['par',.5,.04,.7,.92,'pisca']],
+      t:[['par',.8,.2,.45,.99,'lant'],['meio',.8,.16,.45,0,'preto']]},
+ opala:{f:[['meio',.72,.17,.97,0,'grade'],['red',.72,.075,.73,0,'farol'],['red',.72,.06,.5,0,'farol'],['par',.47,.04,.7,.9,'pisca']],
+      t:[['par',.7,.16,.55,.98,'lant'],['meio',.7,.12,.55,0,'cromo']]},
+ p408:{f:[['par',.84,.11,.45,.97,'farol'],['meio',.52,.17,.62,0,'grade'],['par',.4,.05,.72,.9,'pisca']],
+      t:[['par',.93,.12,.45,.98,'lant']]},
+};
+function xFace(d,y,frente){let best=frente?-1e9:1e9;const p=d.body,n=p.length;
+ for(let i=0;i<n;i++){const a=p[i],b=p[(i+1)%n];if((a[1]-y)*(b[1]-y)>0)continue;
+  const x=Math.abs(b[1]-a[1])<1e-6?(frente?Math.max(a[0],b[0]):Math.min(a[0],b[0])):a[0]+(b[0]-a[0])*(y-a[1])/(b[1]-a[1]);
+  best=frente?Math.max(best,x):Math.min(best,x);}return best;}
+function faces(g,c,cor){
+ const F=FACE[c.id];if(!F)return;const body=g.inner.children.find(o=>o.userData&&o.userData.semMolde);if(!body)return;
+ const zl=mapaLateral(body);if(!zl)return;const d=g.d,inner=g.inner,antigo=!!d.antigo;
+ const M={farol:new THREE.MeshPhysicalMaterial({color:0xe8eef6,emissive:0xfff3d0,emissiveIntensity:.3,metalness:.7,roughness:.06,clearcoat:1}),
+  lant:new THREE.MeshPhysicalMaterial({color:0xa00000,emissive:0xff1a1a,emissiveIntensity:.5,roughness:.12,clearcoat:1}),
+  pisca:new THREE.MeshPhysicalMaterial({color:0xff9100,emissive:0xff6d00,emissiveIntensity:.35,roughness:.15,clearcoat:1}),
+  grade:new THREE.MeshStandardMaterial({color:0x0a0a0a,metalness:.3,roughness:.5}),
+  preto:new THREE.MeshStandardMaterial({color:0x111111,roughness:.4,metalness:.2}),
+  vermelho:new THREE.MeshStandardMaterial({color:0xd32f2f,roughness:.4}),
+  cromo:new THREE.MeshStandardMaterial({color:0xeeeeee,metalness:1,roughness:.12})};
+ const add=m=>{m.castShadow=false;inner.add(m);return m;};
+ for(const [lado,lista] of [['f',F.f],['t',F.t]]){const fr=lado==='f',dir=fr?1:-1;
+  for(const [tipo,y,h,a,b,mk] of lista){const x=xFace(d,y,fr);if(!isFinite(x))continue;
+   const hw=zl(x-dir*.05,y)*.94;if(hw<.2)continue;const mat=M[mk],prof=.05,xp=x-dir*.012;
+   if(tipo==='par'){const z0=a*hw,z1=b*hw;for(const s of [-1,1]){
+     const m=add(new THREE.Mesh(new THREE.BoxGeometry(prof,h,z1-z0),mat));m.position.set(xp-dir*Math.max(0,(z0+z1)/2/hw-.6)*.12,y,s*(z0+z1)/2);
+     if(antigo||mk==='farol'){const fr2=add(new THREE.Mesh(new THREE.BoxGeometry(prof*.8,h+.02,z1-z0+.02),antigo?M.cromo:M.preto));fr2.position.copy(m.position);fr2.position.x-=dir*.008;}}}
+   else if(tipo==='meio'){const w=a*hw*2;const m=add(new THREE.Mesh(new THREE.BoxGeometry(prof,h,w),mat));m.position.set(xp,y,0);
+     if(mk==='grade'){for(let k=1;k<4;k++){const bar=add(new THREE.Mesh(new THREE.BoxGeometry(prof+.006,.008,w*.96),antigo?M.cromo:M.preto));bar.position.set(xp+dir*.004,y-h/2+k*h/4,0);}
+      if(antigo){const mol=add(new THREE.Mesh(new THREE.BoxGeometry(prof*.8,h+.03,w+.03),M.cromo));mol.position.set(xp-dir*.008,y,0);}}}
+   else if(tipo==='red'){for(const s of [-1,1]){const zc=s*a*hw;
+     const aro=add(new THREE.Mesh(new THREE.CylinderGeometry(h*1.15,h*1.15,.04,24),M.cromo));aro.rotation.z=Math.PI/2;aro.position.set(xp+dir*.01,y,zc);
+     const l=add(new THREE.Mesh(new THREE.SphereGeometry(h,20,12,0,Math.PI*2,0,Math.PI/2),M.farol));l.rotation.z=-dir*Math.PI/2;l.scale.y=.5;l.position.set(xp+dir*.02,y,zc);}}
+  }}
+}
+const _criarCarro3D=criarCarro3D;
+window.criarCarro3D=function(c,u,cor){const g=_criarCarro3D(c,u,cor);try{lateral(g,c,cor);}catch(e){console.log('lateral',e);}try{faces(g,c,cor);}catch(e){console.log('faces',e);}return g;};
+
+// lateral no desenho 2D (miniaturas da garagem e pista 2D)
+const _desenharCarro=desenharCarro;
+window.desenharCarro=function(ctx,c,cor,x,y,s,giro,opts){
+ _desenharCarro.apply(this,arguments);
+ try{const d=DES[c.id],cfg=LAT[c.id]||{},vis=(opts&&opts.vis)||visPadrao(),reb=[0,.05,.09][+vis.susp]||0;
+  const X=v=>x+v*s,Y=v=>y-v*s+reb*s;ctx.save();
+  if(cfg.coluna){const vs=d.vidros.map(v=>({x0:Math.min(...v.map(p=>p[0])),x1:Math.max(...v.map(p=>p[0])),y0:Math.min(...v.map(p=>p[1])),y1:Math.max(...v.map(p=>p[1]))})).sort((a,b)=>a.x0-b.x0);
+   ctx.fillStyle='#0b0b0b';for(let i=0;i<vs.length-1;i++){const A=vs[i],B=vs[i+1],gap=B.x0-A.x1;if(gap<=0||gap>.25)continue;
+    const y0=Math.max(A.y0,B.y0),y1=Math.min(A.y1,B.y1)-.03;ctx.fillRect(X(A.x1),Y(y1),gap*s,(y1-y0)*s);}}
+  if(cfg.saia){ctx.fillStyle='#111';const x0=d.eixos[0]+d.r*1.2,x1=d.eixos[1]-d.r*1.2;ctx.fillRect(X(x0),Y(.38),(x1-x0)*s,.08*s);}
+  if(cfg.pisca){ctx.fillStyle='#ff9100';ctx.beginPath();ctx.ellipse(X(d.eixos[1]-d.r*1.5),Y(d.r*2.05),.05*s,.025*s,0,0,7);ctx.fill();}
+  if(cfg.tampa){ctx.strokeStyle='rgba(0,0,0,.5)';ctx.lineWidth=Math.max(1,.01*s);ctx.beginPath();ctx.arc(X(d.eixos[0]+d.r*.25),Y(Math.min(d.cint-.13,d.r*2.3+.12)),.075*s,0,7);ctx.stroke();}
+  for(const [fy,t] of (cfg.frisos||[])){ctx.fillStyle=t==='cromo'?'#e6e9ec':'#151515';
+   for(let fx=.3;fx<d.L-.35;fx+=.08){const xm=fx+.04;if(d.eixos.some(e=>Math.abs(xm-e)<d.r*1.2&&fy<d.r*2.3))continue;ctx.fillRect(X(fx),Y(fy+.012),.082*s,(t==='cromo'?.025:.05)*s);}}
+  ctx.restore();}catch(e){}
+};
+
+// ================== MAPA ==================
+function bandeiraBR(c,w,h){c.fillStyle='#009c3b';c.fillRect(0,0,w,h);c.fillStyle='#ffdf00';c.beginPath();c.moveTo(w*.08,h/2);c.lineTo(w/2,h*.1);c.lineTo(w*.92,h/2);c.lineTo(w/2,h*.9);c.closePath();c.fill();
+ c.fillStyle='#002776';c.beginPath();c.arc(w/2,h/2,h*.25,0,7);c.fill();c.strokeStyle='#fff';c.lineWidth=h*.035;c.beginPath();c.arc(w/2,h*.78,h*.4,-2.1,-1.05);c.stroke();}
+function texto(c,t,x,y,tam,cor,al){c.fillStyle=cor;c.font=`900 ${tam}px system-ui,sans-serif`;c.textAlign=al||'center';c.fillText(t,x,y);}
+function melhorarMapa(S3){
+ const sem=o=>{o.traverse(m=>{if(m.isMesh){m.castShadow=false;m.receiveShadow=true;}});return o;};
+ const plano=(lx,lz,mat,x,y,z)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(lx,lz),mat);m.rotation.x=-Math.PI/2;m.position.set(x,y,z);m.receiveShadow=true;S3.add(m);return m;};
+ const bloco=(sx,sy,sz,mat,x,y,z)=>{const m=caixa(sx,sy,sz,mat,x,y,z);m.castShadow=false;S3.add(m);return m;};
+ const cor=h=>new THREE.MeshStandardMaterial({color:h,roughness:.7});
+ // pista de concreto na largada (como nas pistas de verdade)
+ const conc=new THREE.MeshStandardMaterial({roughness:.8,map:texCanvas(256,256,(c,w,h)=>{ruido(c,w,h,'#8d8b86',32,5000,2);
+  c.strokeStyle='rgba(0,0,0,.3)';c.lineWidth=2;c.beginPath();c.moveTo(1,0);c.lineTo(1,h);c.stroke();c.beginPath();c.moveTo(0,h/2);c.lineTo(w,h/2);c.stroke();},[12,1])});
+ plano(64,12.4,conc,4.4+32,.012,0);
+ // caixa de burnout molhada atrás da largada
+ plano(15,12.4,new THREE.MeshStandardMaterial({color:0x1b1d20,roughness:.06,metalness:.4}),-5.6,.014,0);
+ // área de escape depois da chegada: brita e rede de proteção
+ plano(90,16,new THREE.MeshStandardMaterial({roughness:1,map:texCanvas(256,256,(c,w,h)=>ruido(c,w,h,'#b59b72',60,9000,3),[30,6])}),605,.006,0);
+ const rede=new THREE.MeshBasicMaterial({transparent:true,side:THREE.DoubleSide,depthWrite:false,map:texCanvas(128,128,(c,w,h)=>{c.clearRect(0,0,w,h);c.strokeStyle='rgba(255,140,0,.9)';c.lineWidth=3;
+  for(let i=0;i<=w;i+=16){c.beginPath();c.moveTo(i,0);c.lineTo(i,h);c.stroke();c.beginPath();c.moveTo(0,i);c.lineTo(w,i);c.stroke();}},[16,3])});
+ const rd=new THREE.Mesh(new THREE.PlaneGeometry(16,3),rede);rd.rotation.y=Math.PI/2;rd.position.set(650,1.5,0);S3.add(rd);
+ const poste=cor(0x777a80);for(let z=-8;z<=8;z+=4)bloco(.12,3.2,.12,poste,650,1.6,z);
+ // bandeiras do Brasil em cima do muro
+ const bTex=texCanvas(180,126,bandeiraBR),bMat=new THREE.MeshStandardMaterial({map:bTex,side:THREE.DoubleSide,roughness:.8});
+ G3D.bandeiras=[];
+ for(let x=15;x<=420;x+=30){bloco(.06,3.2,.06,poste,x,2.6,-6.95);
+  const f=new THREE.Mesh(new THREE.PlaneGeometry(1.3,.9),bMat);f.geometry.translate(.65,0,0);f.position.set(x+.03,3.7,-6.95);S3.add(f);G3D.bandeiras.push(f);}
+ // placar eletrônico perto da chegada
+ const pc=document.createElement('canvas');pc.width=512;pc.height=256;
+ const pt=new THREE.CanvasTexture(pc);pt.encoding=THREE.sRGBEncoding;
+ const pm=new THREE.Mesh(new THREE.PlaneGeometry(10,5),new THREE.MeshBasicMaterial({map:pt,toneMapped:false}));
+ const xp=DIST-28;pm.position.set(xp,7,-8.6);S3.add(pm);
+ bloco(10.6,5.6,.4,cor(0x1a1a1a),xp,7,-8.85);bloco(.4,4.5,.4,poste,xp-3.5,2.25,-8.9);bloco(.4,4.5,.4,poste,xp+3.5,2.25,-8.9);
+ G3D.placar={c:pc.getContext('2d'),tex:pt,ult:0};desenharPlacar(null);
+ // torre de cronometragem
+ const xt=DIST+30,vidro=new THREE.MeshStandardMaterial({color:0x10283c,metalness:.6,roughness:.1});
+ bloco(7,6,6,cor(0xd8d4cc),xt,3,-15);bloco(7.4,2.2,6.4,vidro,xt,7.1,-15);bloco(8,.4,7,cor(0xc62828),xt,8.4,-15);
+ const tTex=texCanvas(512,96,(c,w,h)=>{c.fillStyle='#c62828';c.fillRect(0,0,w,h);texto(c,'CRONOMETRAGEM',w/2,66,52,'#fff');});
+ const tp=new THREE.Mesh(new THREE.PlaneGeometry(7,1.3),new THREE.MeshBasicMaterial({map:tTex}));tp.position.set(xt,9.3,-11.45);S3.add(tp);
+ bloco(7,1.3,.1,cor(0xc62828),xt,9.3,-11.55);
+ // área dos boxes: chão de terra, tendas e carros da equipe
+ plano(250,26,new THREE.MeshStandardMaterial({roughness:1,map:texCanvas(256,256,(c,w,h)=>ruido(c,w,h,'#8a7350',50,7000,3),[40,5])}),430,-.05,-22);
+ const lona=[0xe53935,0xfdd835,0x1e88e5,0x43a047,0xfb8c00,0x8e24aa];
+ for(let i=0;i<8;i++){const x=318+i*26,z=i%2?-25:-14,tg=new THREE.Group();tg.position.set(x,0,z);
+  for(const [a,b] of [[-1.5,-1.5],[1.5,-1.5],[-1.5,1.5],[1.5,1.5]]){const p=new THREE.Mesh(new THREE.BoxGeometry(.08,2.4,.08),poste);p.position.set(a,1.2,b);tg.add(p);}
+  const teto=new THREE.Mesh(new THREE.ConeGeometry(2.4,1.1,4,1),new THREE.MeshStandardMaterial({color:lona[i%lona.length],roughness:.6,side:THREE.DoubleSide}));
+  teto.rotation.y=Math.PI/4;teto.position.y=2.95;tg.add(teto);S3.add(sem(tg));}
+ for(let i=0;i<5;i++){const c=CARROS[(i*2+1)%CARROS.length],u={motor:0,turbo:i%2,pneus:1,cambio:0,peso:0,nitro:1,vis:visPadrao(),num:10+i};
+  try{const g=criarCarro3D(c,u,CORES[(i*3+2)%CORES.length]);const d=g.d;g.inner.position.set(-d.L/2,-d.r,0);
+   g.root.position.set(330+i*42,d.r,-19.5);g.root.rotation.y=.4+i*.5;S3.add(sem(g.root));}catch(e){}}
+ // carretas e caixas de ferramentas
+ for(let i=0;i<4;i++){const x=345+i*52;bloco(6,2.6,2.4,cor([0xeeeeee,0x263238,0xb71c1c,0x0d47a1][i]),x,1.5,-29);bloco(.8,.8,.8,cor(0xc62828),x-4,.4,-27);}
+}
+function desenharPlacar(C){
+ const P=G3D.placar;if(!P)return;const c=P.c,w=512,h=256;
+ c.fillStyle='#050505';c.fillRect(0,0,w,h);c.fillStyle='#111';for(let x=0;x<w;x+=4)c.fillRect(x,0,1,h);
+ texto(c,'ARRANCADA BRASIL',w/2,40,34,'#ffd23f');
+ if(!C){texto(c,'400 METROS',w/2,140,60,'#ff6d00');}
+ else{const ps=[C.pilotos[1],C.pilotos[0]];
+  const ord=C.pilotos.filter(p=>p.fim!==null&&isFinite(p.fim)).sort((a,b)=>a.fim-b.fim);
+  ps.forEach((p,i)=>{const y=110+i*80;let tempo;
+   if(p.queimou)tempo='QUEIMOU';else if(p.saiu)tempo='SAIU';else if(p.fim!==null&&isFinite(p.fim))tempo=p.fim.toFixed(3);
+   else if(C.fase==='verde'&&p.largou)tempo=Math.max(0,C.t-C.tVerde).toFixed(2);else tempo='--.--';
+   const ganhou=ord[0]===p&&C.acabou;
+   texto(c,(ganhou?'🏆 ':'')+String(p.nome).slice(0,11).toUpperCase(),18,y,30,ganhou?'#7CFC7C':'#fff','left');
+   texto(c,tempo,w-18,y,44,'#ff6d00','right');
+   texto(c,Math.round(p.vmaxAtingida*3.6)+' km/h',w-18,y+30,22,'#4fc3f7','right');});}
+ P.tex.needsUpdate=true;
+}
+const _criarCena=criarCena;
+window.criarCena=function(r){const S3=_criarCena(r);try{melhorarMapa(S3);}catch(e){console.log('mapa',e);}return S3;};
+const _atualizar3D=atualizar3D;
+window.atualizar3D=function(C,dt){_atualizar3D(C,dt);
+ try{if(G3D.bandeiras)G3D.bandeiras.forEach((f,i)=>{f.rotation.y=Math.sin(C.t*2.6+i*.9)*.35;});
+  const agora=performance.now();if(G3D.placar&&agora-G3D.placar.ult>150){G3D.placar.ult=agora;desenharPlacar(C);}}catch(e){}};
+
+// ================== ONLINE: conexão dupla ==================
+// O anfitrião fica nos dois caminhos ao mesmo tempo (sala do Claude + conexão direta),
+// assim o outro celular acha a corrida de qualquer jeito que tenha aberto o jogo.
+let roomP2=null;
+function obterRoom2(){
+ if(roomP2)return roomP2;
+ roomP2=new Promise(res=>{let n=0;const falhou=()=>{roomP2=null;res(null);};
+  const tentar=()=>{if(window.claude&&typeof window.claude.use==='function'){
+    Promise.race([window.claude.use('room'),new Promise(r=>setTimeout(()=>r(null),10000))]).then(r=>{if(r)res(r);else falhou();},falhou);}
+   else if(n++<24)setTimeout(tentar,250);else falhou();};
+  tentar();});
+ return roomP2;
+}
+async function tentarRoom(codigo){const room=await obterRoom2();if(!room)return{erro:'indisponivel'};
+ try{const s=await room.join('arrancada-'+codigo);return s?{sala:s}:{erro:'falhou'};}catch(e){return{erro:'falhou'};}}
+function tentarPeer(codigo,host){if(!window.Peer)return Promise.resolve({erro:'nao-carregou'});
+ return salaPeer(codigo,host).then(s=>({sala:s}),e=>({erro:(e&&e.type)||'rede'}));}
+function combinar(salas){
+ if(salas.length===1)return salas[0];
+ const peers=()=>{const out=[];let eu=false;for(const s of salas){let ps=[];try{ps=s.peers()||[];}catch(e){}
+   for(const p of ps){if(p.sameTab){if(eu)continue;eu=true;}out.push(p);}}return out;};
+ return{name:salas[0].name,peers,
+  presence:p=>Promise.all(salas.map(s=>Promise.resolve().then(()=>s.presence(p)).catch(()=>{}))),
+  onPeers:(h,err)=>{const uns=salas.map(s=>s.onPeers(ch=>h({peers:peers(),joined:(ch.joined||[]).filter(p=>!p.sameTab),left:ch.left||[],updated:ch.updated||[]}),err));
+   return()=>uns.forEach(u=>{try{u&&u();}catch(e){}});},
+  leave:()=>Promise.all(salas.map(s=>Promise.resolve().then(()=>s.leave()).catch(()=>{}))),
+  emit:async()=>{},on:()=>()=>{}};
+}
+function esperarAnfitriao(sala,ms){return new Promise(res=>{let fim=false,un=null,vistos=0;
+ const ver=ps=>{if(fim)return;const outros=(ps||[]).filter(p=>!p.sameTab);vistos=Math.max(vistos,outros.length);
+  if(outros.some(p=>p.presence&&p.presence.host)){fim=true;try{un&&un();}catch(e){}res({ok:true,vistos});}};
+ try{un=sala.onPeers(ch=>ver(ch.peers));ver(sala.peers());}catch(e){}
+ const iv=setInterval(()=>{try{ver(sala.peers());}catch(e){}},500);
+ setTimeout(()=>{clearInterval(iv);if(!fim){fim=true;try{un&&un();}catch(e){}res({ok:false,vistos});}},ms);});}
+const NOME_ERRO={indisponivel:'indisponível',falhou:'falhou','nao-carregou':'não carregou',timeout:'sem resposta',network:'bloqueada',
+ 'server-error':'servidor fora do ar','socket-error':'bloqueada','socket-closed':'bloqueada','browser-incompatible':'navegador não suporta'};
+function diag(rs,pr){const t=(r)=>r.sala?'✅':'❌ '+(NOME_ERRO[r.erro]||r.erro||'?');
+ return `<br><small style="opacity:.75">Conexão pelo Claude: ${t(rs)} · Conexão direta: ${t(pr)}</small>`;}
+const MSG_LOGIN='🔑 Para correr online, faça login no Claude.<br><small>Toque em <b>Entrar</b> lá em cima, faça login e abra o jogo de novo. Precisa fazer isso <b>nos dois celulares</b> (pode ser a mesma conta).</small>';
+const MSG_FALHA='😕 Não deu para conectar.<br><small>Os dois celulares precisam de internet. Se continuar, abram o jogo <b>pelo app do Claude, logados</b>, nos dois celulares.</small>';
+window.criarSala=async function(){
+ guardarApelido();msgNet('Conectando... (pode levar até 15 segundos)');
+ for(let i=0;i<4;i++){const c=String(1000+Math.floor(Math.random()*9000));
+  const [rs,pr]=await Promise.all([tentarRoom(c),tentarPeer(c,true)]);
+  if(pr.erro==='unavailable-id'){if(rs.sala)try{rs.sala.leave();}catch(e){}continue;}
+  const salas=[rs.sala,pr.sala].filter(Boolean);
+  if(salas.length){await entrar(c,true,combinar(salas));
+   msgNet('🟢 Corrida aberta'+(rs.sala?' pelo Claude':'')+(pr.sala?(rs.sala?' e':'')+' por conexão direta':'')+'. Esperando o outro celular...');return;}
+  msgNet((rs.erro==='indisponivel'?MSG_LOGIN:MSG_FALHA)+diag(rs,pr));return;}
+ msgNet(MSG_FALHA);
+};
+window.entrarSala=async function(){
+ guardarApelido();const c=(document.getElementById('codigo').value||'').replace(/\D/g,'');
+ if(c.length!==4){msgNet('Digite o código de 4 números.');return;}
+ msgNet('Procurando a corrida...');
+ const rs=await tentarRoom(c);
+ let semHost=null;
+ if(rs.sala){msgNet('Procurando a corrida... (pelo Claude)');const w=await esperarAnfitriao(rs.sala,12000);if(w.ok){await entrar(c,false,rs.sala);return;}
+  semHost={erro:w.vistos?'entrou, mas não achou quem criou ('+w.vistos+' na sala)':'entrou, mas a sala está vazia'};try{rs.sala.leave();}catch(e){}}
+ msgNet('Procurando a corrida... (conexão direta)');
+ const pr=await tentarPeer(c,false);
+ if(pr.sala){await entrar(c,false,pr.sala);return;}
+ if(pr.erro==='peer-unavailable')msgNet(MSG_SEM_CODIGO+diag(semHost||rs,pr));
+ else if(pr.erro==='sem-conexao')msgNet(MSG_BLOQUEADO+diag(semHost||rs,pr));
+ else msgNet((rs.erro==='indisponivel'?MSG_LOGIN:MSG_FALHA)+diag(semHost||rs,pr));
+};
+obterRoom2();
+})();
