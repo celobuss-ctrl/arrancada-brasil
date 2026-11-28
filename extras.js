@@ -1,7 +1,7 @@
 // ================== EXTRAS v1.2: progresso, app, laterais, mapa ==================
 (function(){
 'use strict';
-const VERSAO='1.9';
+const VERSAO='2.0';
 const URL_APP_NOVO='https://celobuss-ctrl.github.io/arrancada-brasil/';
 const URL_JOGO=location.hostname.endsWith('github.io')?location.href.split('#')[0]:'https://claude.ai/artifact/8bkCQKBSMYVbUBwdF1BkDs';
 
@@ -82,9 +82,8 @@ function abrirProgresso(){
  const ta=m.querySelector('#mxCod'),msg=m.querySelector('#mxMsg');ta.value=cod;
  m.querySelector('#mxCopiar').onclick=()=>copiar(ta.value,ta,msg,'Código copiado! Agora abra o jogo no outro lugar, toque em 💾 Progresso e cole no campo 2.');
  const lv=m.querySelector('#mxLevar');
- if(lv)lv.onclick=()=>{const link=URL_APP_NOVO+'#prog='+encodeURIComponent(ta.value);let w=null;try{w=window.open(link,'_blank');}catch(e){}
-  if(!w){ta.value=link;copiar(link,ta,msg,'Link copiado! Cole no Chrome: ele abre o app novo já com as melhorias.');}
-  else{msg.className='ok';msg.textContent='Abrindo o app novo com as suas melhorias...';}};
+ if(lv)lv.onclick=()=>{const link=URL_APP_NOVO+'#prog='+encodeURIComponent(ta.value);ta.value=link;
+  copiar(link,ta,msg,'Link copiado! Agora abra o CHROME (não o Claude), cole na barra de endereço e entre. O app novo abre já com as melhorias.');};
  m.querySelector('#mxUsar').onclick=()=>{
   const d=lerCodigo(m.querySelector('#mxCola').value);
   if(!d){msg.className='erro';msg.textContent='Código inválido. Copie ele inteiro e tente de novo.';return;}
@@ -417,6 +416,64 @@ function faces(g,c,cor){
  if(!CARROS.some(c=>c.id==='seal'))CARROS.push({id:'seal',nome:'BYD Seal (elétrico)',ano:2024,cv:531,kg:2185,vmax:180,tipo:'sedan',cor:'#9eb7c9',red:16000});
  if(typeof RIVAIS!=='undefined'&&!RIVAIS.some(r=>r.carro==='seal'))RIVAIS.splice(RIVAIS.length-1,0,{nome:'Elétrico Silencioso',carro:'seal',nv:3,hab:.95,premio:3000,cor:'#9eb7c9'});
 }catch(e){console.log('byd',e);}})();
+
+// ================== MAIS CARROS (lote 3) ==================
+(function(){try{
+ Object.assign(DES,{
+  fiat147:{L:3.62,eixos:[.6,2.83],r:.28,cint:.96,antigo:1,roda:'aco',
+   body:[[0,.28],[0,.85],[.05,.95],[.4,1.25],[.6,1.33],[1.8,1.35],[1.95,1.3],[2.45,.98],[3.45,.86],[3.6,.78],[3.62,.4],[3.55,.28]],
+   vidros:[[[.5,1.0],[.68,1.28],[1.15,1.3],[1.15,.99]],[[1.23,.99],[1.23,1.3],[1.85,1.3],[2.35,.99]]],
+   portas:[1.2,2.42],farol:{p:[[3.5,.8],[3.61,.78],[3.61,.68],[3.5,.7]]},lanterna:{p:[[0,.6],[.05,.6],[.05,.82],[0,.82]]},
+   pf:[3.45,3.68,.38,.47,'cromo'],pt:[-.05,.15,.38,.47,'cromo']},
+  passat:{L:4.19,eixos:[.85,3.32],r:.29,cint:.94,antigo:1,roda:'rally',
+   body:[[0,.3],[0,.82],[.05,.9],[.5,1.12],[1.05,1.34],[1.25,1.36],[2.1,1.36],[2.3,1.3],[2.75,.96],[3.95,.86],[4.15,.8],[4.19,.45],[4.12,.28],[.05,.27]],
+   vidros:[[[.8,.97],[1.12,1.3],[1.6,1.32],[1.6,.97]],[[1.68,.97],[1.68,1.32],[2.22,1.31],[2.65,.98]]],
+   portas:[1.64,2.74],farol:{e:[4.16,.72,.03,.08]},lanterna:{p:[[0,.6],[.05,.6],[.05,.82],[0,.82]]},
+   pf:[4.05,4.25,.4,.5,'cromo'],pt:[-.06,.14,.4,.5,'cromo']},
+  escort:{L:4.05,eixos:[.75,3.15],r:.3,cint:.99,roda:'teia',
+   body:[[0,.28],[0,.88],[.05,.98],[.35,1.25],[.6,1.35],[1.75,1.37],[1.95,1.31],[2.6,.97],[3.8,.86],[4.0,.78],[4.05,.45],[3.98,.27]],
+   vidros:[[[.5,1.02],[.66,1.3],[1.15,1.32],[1.15,1.01]],[[1.25,1.01],[1.25,1.33],[1.85,1.33],[2.5,1.0]]],
+   portas:[1.2,2.58],farol:{p:[[3.85,.86],[4.04,.8],[4.05,.7],[3.88,.74]]},lanterna:{p:[[0,.65],[.06,.65],[.08,.92],[0,.92]]},
+   pf:[3.85,4.08,.27,.52,'preto'],pt:[-.02,.25,.27,.52,'preto']},
+  corsa:{L:3.73,eixos:[.62,3.06],r:.3,cint:.98,roda:'raios5',
+   body:[[.04,.28],[0,.6],[.03,.95],[.15,1.25],[.4,1.37],[1.6,1.39],[1.8,1.33],[2.5,.95],[3.4,.84],[3.66,.7],[3.73,.48],[3.66,.28]],
+   vidros:[[[.25,1.02],[.35,1.28],[.55,1.34],[1.0,1.35],[1.0,1.01]],[[1.08,1.01],[1.08,1.35],[1.7,1.35],[2.4,1.0]]],
+   portas:[1.04,2.48],farol:{p:[[3.35,.86],[3.66,.76],[3.7,.68],[3.4,.76]]},lanterna:{p:[[0,.75],[.08,.78],[.12,1.1],[.03,1.1]]},
+   pf:[3.5,3.75,.28,.5,'cor'],pt:[-.01,.25,.28,.5,'cor']},
+  santana:{L:4.6,eixos:[.98,3.53],r:.3,cint:1.0,roda:'raios6',
+   body:[[0,.3],[0,.88],[.05,.96],[.85,1.0],[1.25,1.35],[1.45,1.41],[2.45,1.41],[2.65,1.35],[3.15,.98],[4.4,.88],[4.58,.8],[4.6,.48],[4.52,.28],[.06,.27]],
+   vidros:[[[1.18,1.03],[1.42,1.34],[1.9,1.37],[1.9,1.03]],[[1.98,1.03],[1.98,1.37],[2.58,1.36],[3.02,1.03]]],
+   portas:[1.22,1.94,3.06],farol:{p:[[4.42,.88],[4.6,.83],[4.6,.7],[4.42,.72]]},lanterna:{p:[[0,.68],[.06,.68],[.06,.94],[0,.94]]},
+   pf:[4.4,4.63,.3,.52,'preto'],pt:[-.03,.22,.3,.52,'preto']},
+  puma:{L:4.38,eixos:[.92,3.42],r:.31,cint:.88,antigo:1,roda:'rally',
+   body:[[0,.3],[0,.78],[.05,.86],[.45,.9],[1.15,1.18],[1.45,1.24],[1.95,1.24],[2.15,1.17],[2.55,.92],[4.1,.82],[4.35,.72],[4.38,.5],[4.3,.28],[.05,.27]],
+   vidros:[[[1.08,.91],[1.4,1.18],[1.72,1.2],[1.72,.91]],[[1.78,.91],[1.78,1.2],[2.1,1.18],[2.48,.92]]],
+   portas:[1.75,2.6],farol:{e:[4.33,.68,.04,.07]},lanterna:{p:[[0,.58],[.06,.58],[.06,.76],[0,.76]]},
+   pf:[4.25,4.45,.38,.46,'cromo'],pt:[-.06,.14,.38,.46,'cromo']},
+ });
+ Object.assign(LARG,{fiat147:1.54,passat:1.6,escort:1.64,corsa:1.61,santana:1.7,puma:1.8});
+ Object.assign(FORMA,{fiat147:{n:.12,t:.08,ln:.5,lt:.35,teto:.07},passat:{n:.14,t:.1,ln:.6,lt:.5,teto:.1},escort:{n:.16,t:.1,ln:.6,lt:.4,teto:.1},
+  corsa:{n:.26,t:.16,ln:.75,lt:.45,teto:.13},santana:{n:.14,t:.12,ln:.6,lt:.5,teto:.1},puma:{n:.18,t:.14,ln:.7,lt:.6,teto:.12}});
+ if(typeof MOTOR!=='undefined')Object.assign(MOTOR,{fiat147:{cil:4,idle:900,grave:1},passat:{cil:4,idle:900,grave:.95,esportivo:1},escort:{cil:4,idle:900,grave:.95,esportivo:1},
+  corsa:{cil:4,idle:900,grave:1,esportivo:1},santana:{cil:4,idle:850,grave:.9},puma:{cil:6,idle:650,grave:.7,esportivo:1}});
+ Object.assign(LAT,{fiat147:{moldura:'cromo',pisca:1,tampa:1},passat:{moldura:'cromo',tampa:1,frisos:[[.55,'preto']]},
+  escort:{moldura:'preto',coluna:1,pisca:1,saia:1,tampa:1},corsa:{moldura:'preto',coluna:1,pisca:1,saia:1,tampa:1,antena:1},
+  santana:{moldura:'cromo',coluna:1,pisca:1,tampa:1,frisos:[[.56,'preto']],antena:1},puma:{moldura:'cromo',hardtop:1,tampa:1}});
+ Object.assign(FACE,{
+  fiat147:{f:[['par',.74,.1,.55,.95,'farol'],['meio',.74,.1,.55,0,'grade'],['par',.55,.04,.6,.85,'pisca']],t:[['par',.72,.2,.6,.97,'lant']]},
+  passat:{f:[['meio',.72,.15,.97,0,'grade'],['red',.72,.07,.75,0,'farol'],['red',.72,.065,.5,0,'farol'],['par',.47,.04,.6,.85,'pisca']],t:[['par',.72,.16,.55,.97,'lant']]},
+  escort:{f:[['par',.77,.1,.45,.96,'farol'],['meio',.77,.07,.45,0,'grade'],['par',.48,.04,.6,.85,'pisca']],t:[['par',.8,.2,.55,.97,'lant']]},
+  corsa:{f:[['par',.79,.08,.45,.95,'farol'],['meio',.76,.06,.4,0,'grade'],['meio',.45,.1,.55,0,'grade']],t:[['par',.95,.28,.75,.98,'lant']]},
+  santana:{f:[['par',.78,.12,.5,.97,'farol'],['meio',.78,.12,.5,0,'grade']],t:[['par',.8,.22,.5,.99,'lant'],['meio',.8,.18,.5,0,'preto']]},
+  puma:{f:[['meio',.66,.12,.9,0,'grade'],['red',.66,.075,.72,0,'farol'],['par',.45,.035,.6,.85,'pisca']],t:[['par',.68,.12,.5,.97,'lant']]}});
+ [{id:'fiat147',nome:'Fiat 147',ano:1979,cv:55,kg:790,vmax:135,tipo:'hatch',cor:'#f9a825',red:5600},
+  {id:'passat',nome:'Passat TS',ano:1978,cv:98,kg:900,vmax:170,tipo:'hatch',cor:'#2e7d32',red:6200},
+  {id:'escort',nome:'Escort XR3',ano:1990,cv:105,kg:950,vmax:182,tipo:'hatch',cor:'#c62828',red:6000},
+  {id:'corsa',nome:'Corsa GSi',ano:1995,cv:108,kg:960,vmax:190,tipo:'hatch',cor:'#fdd835',red:6500},
+  {id:'santana',nome:'Santana 2000',ano:1996,cv:116,kg:1150,vmax:185,tipo:'sedan',cor:'#37474f',red:6000},
+  {id:'puma',nome:'Puma GTB',ano:1979,cv:171,kg:1150,vmax:200,tipo:'coupe',cor:'#ff5722',red:5000}]
+  .forEach(c=>{if(!CARROS.some(x=>x.id===c.id))CARROS.push(c);});
+}catch(e){console.log('lote3',e);}})();
 // ================== MAIS PEÇAS ==================
 (function(){try{
  [{id:'injecao',nome:'Injeção programável',ico:'💻',max:3,preco:500,desc:'+6% de potência por nível'},
@@ -432,11 +489,23 @@ function faces(g,c,cor){
  VIS.neon.ops.push(['#ffea00','Amarelo',350],['#ffffff','Branco',350]);
  VIS.aero.ops.forEach(o=>{if(o[0]==='2')o[1]='GT de corrida';});
 }catch(e){console.log('peças novas',e);}})();
+
+// ================== MAIS MECÂNICA ==================
+(function(){try{
+ [{id:'cabecote',nome:'Cabeçote preparado',ico:'🔧',max:3,preco:550,desc:'+5% de potência por nível'},
+  {id:'comando',nome:'Comando de válvulas bravo',ico:'📈',max:2,preco:500,desc:'+4% de potência por nível'},
+  {id:'pistoes',nome:'Pistões forjados',ico:'🧱',max:2,preco:700,desc:'+5% de potência por nível'},
+  {id:'turbina',nome:'Turbina maior',ico:'🌪️',max:2,preco:900,desc:'+8% de potência por nível (só com turbo)'},
+  {id:'combustivel',nome:'Combustível de corrida',ico:'⛽',max:2,preco:450,desc:'Etanol e depois metanol: +4% por nível'},
+  {id:'blocante',nome:'Diferencial blocante',ico:'⚙️',max:2,preco:600,desc:'As duas rodas puxam juntas: mais tração'}]
+  .forEach(p=>{if(!UPS.some(u=>u.id===p.id))UPS.push(p);});
+}catch(e){console.log('mecanica',e);}})();
 const _stats=stats;
 window.stats=function(c,u){const st=_stats(c,u);const g=k=>(u&&u[k])|0;
- const f=(1+.06*g('injecao'))*(1+(g('turbo')>0?.05*g('intercooler'):0))*(1+.04*g('escapamento'));
+ const f=(1+.06*g('injecao'))*(1+(g('turbo')>0?.05*g('intercooler'):0))*(1+.04*g('escapamento'))
+  *(1+.05*g('cabecote'))*(1+.04*g('comando'))*(1+.05*g('pistoes'))*(1+(g('turbo')>0?.08*g('turbina'):0))*(1+.04*g('combustivel'));
  st.pw*=f;st.vtop=Math.cbrt(st.pw*st.eff/st.k)*1.03;st.cvReal=st.pw/735.5;
- st.grip+=.05*g('suspensao')+.03*g('embreagem');st.troca=Math.max(.12,st.troca-.03*g('embreagem'));
+ st.grip+=.05*g('suspensao')+.03*g('embreagem')+.04*g('blocante');st.troca=Math.max(.12,st.troca-.03*g('embreagem'));
  const pm=1-.02*g('rodasleves');st.m=(st.m-75)*pm+75;st.kg*=pm;return st;};
 const _dadosCarro=dadosCarro;
 window.dadosCarro=function(id){const x=_dadosCarro(id);UPS.forEach(u=>{if(!Number.isInteger(x[u.id]))x[u.id]=0;});return x;};
