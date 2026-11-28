@@ -1,7 +1,7 @@
 // ================== EXTRAS v1.2: progresso, app, laterais, mapa ==================
 (function(){
 'use strict';
-const VERSAO='1.6';
+const VERSAO='1.7';
 const URL_JOGO=location.hostname.endsWith('github.io')?location.href.split('#')[0]:'https://claude.ai/artifact/8bkCQKBSMYVbUBwdF1BkDs';
 
 // ---------- estilos ----------
@@ -128,10 +128,10 @@ const LAT={
  chevette:{moldura:'cromo',frisos:[[.6,'cromo']],tampa:1},
  saveiro:{moldura:'preto',pisca:1,saia:1,tampa:1,lantLat:[.0,.07,.64,.95]},
  gol:{moldura:'preto',coluna:1,pisca:1,saia:1,tampa:1,labioPreto:1,antena:1},
- p307:{moldura:'preto',coluna:1,pisca:1,frisos:[[.6,'preto']],tampa:1,lantLat:[.02,.16,.86,1.18]},
+ p307:{moldura:'preto',coluna:1,pisca:1,frisos:[[.6,'preto']],tampa:1},
  omega:{moldura:'cromo',coluna:1,pisca:1,tampa:1,lantLat:[.01,.24,.7,.9],antena:1},
  opala:{moldura:'cromo',frisos:[[.8,'cromo']],tampa:1},
- p408:{moldura:'cromo',coluna:1,pisca:1,saia:1,tampa:1,lantLat:[.06,.3,.87,.97]},
+ p408:{moldura:'cromo',coluna:1,pisca:1,saia:1,tampa:1},
 };
 // lê a superfície lateral da carroceria 3D: devolve a meia-largura (z) em cada ponto (x,y)
 function mapaLateral(body){
@@ -301,7 +301,8 @@ function faces(g,c,cor){
   grade:new THREE.MeshStandardMaterial({color:0x0a0a0a,metalness:.3,roughness:.5}),
   preto:new THREE.MeshStandardMaterial({color:0x111111,roughness:.4,metalness:.2}),
   vermelho:new THREE.MeshStandardMaterial({color:0xd32f2f,roughness:.4}),
-  cromo:new THREE.MeshStandardMaterial({color:0xeeeeee,metalness:1,roughness:.12})};
+  cromo:new THREE.MeshStandardMaterial({color:0xeeeeee,metalness:1,roughness:.12}),
+  vidro:new THREE.MeshPhysicalMaterial({color:0x0b141c,metalness:.5,roughness:.03,clearcoat:1})};
  const add=m=>{m.castShadow=false;inner.add(m);return m;};
  for(const [lado,lista] of [['f',F.f],['t',F.t]]){const fr=lado==='f',dir=fr?1:-1;
   for(const [tipo,y,h,a,b,mk] of lista){const x=xFace(d,y,fr);if(!isFinite(x))continue;
@@ -317,6 +318,100 @@ function faces(g,c,cor){
      const l=add(new THREE.Mesh(new THREE.SphereGeometry(h,20,12,0,Math.PI*2,0,Math.PI/2),M.farol));l.rotation.z=-dir*Math.PI/2;l.scale.y=.5;l.position.set(xp+dir*.02,y,zc);}}
   }}
 }
+
+// ================== MAIS CARROS ==================
+(function(){try{
+ const novos=[
+  {id:'kombi',nome:'Kombi 1.6',ano:1985,cv:58,kg:1200,vmax:115,tipo:'van',cor:'#e9dfc4',red:4600},
+  {id:'marea',nome:'Marea Turbo',ano:1999,cv:182,kg:1340,vmax:225,tipo:'sedan',cor:'#b71c1c',red:6200},
+  {id:'maverick',nome:'Maverick GT V8',ano:1974,cv:197,kg:1420,vmax:190,tipo:'coupe',cor:'#e65100',red:5200},
+  {id:'civic',nome:'Civic Si',ano:2007,cv:192,kg:1270,vmax:220,tipo:'sedan',cor:'#eeeeee',red:8000},
+  {id:'golf',nome:'Golf GTI',ano:2015,cv:220,kg:1350,vmax:246,tipo:'hatch',cor:'#1565c0',red:6800},
+  {id:'camaro',nome:'Camaro SS',ano:2012,cv:406,kg:1750,vmax:250,tipo:'coupe',cor:'#1a1a1a',red:6400},
+ ];
+ Object.assign(DES,{
+  kombi:{L:4.5,eixos:[1.25,3.65],r:.33,cint:1.1,antigo:1,roda:'calota',
+   body:[[0,.42],[0,1.7],[.08,1.88],[.3,1.94],[3.9,1.94],[4.2,1.9],[4.38,1.72],[4.47,1.25],[4.5,.75],[4.47,.42]],
+   vidros:[[[.22,1.25],[.22,1.78],[1.05,1.79],[1.05,1.25]],[[1.13,1.25],[1.13,1.79],[2.15,1.8],[2.15,1.25]],[[2.23,1.25],[2.23,1.8],[2.95,1.8],[2.95,1.25]],[[3.05,1.25],[3.05,1.8],[3.95,1.82],[4.18,1.25]]],
+   portas:[2.2,3.0,4.22],farol:{e:[4.46,.98,.03,.09]},lanterna:{e:[.03,1.0,.03,.1]},
+   pf:[4.4,4.62,.42,.55,'cromo'],pt:[-.1,.12,.42,.55,'cromo']},
+  marea:{L:4.39,eixos:[.86,3.4],r:.3,cint:1.0,roda:'raios5',
+   body:[[0,.3],[0,.85],[.05,.95],[.7,1.0],[1.2,1.36],[1.45,1.44],[2.4,1.44],[2.65,1.36],[3.2,.98],[4.05,.88],[4.32,.78],[4.39,.5],[4.32,.27],[.06,.27]],
+   vidros:[[[1.12,1.03],[1.38,1.36],[1.88,1.4],[1.88,1.03]],[[1.96,1.03],[1.96,1.4],[2.58,1.38],[3.06,1.03]]],
+   portas:[1.2,1.92,3.1],farol:{p:[[4.05,.86],[4.33,.79],[4.36,.7],[4.1,.74]]},lanterna:{p:[[0,.72],[.22,.74],[.25,.95],[.03,.94]]},
+   pf:[4.15,4.4,.27,.48,'cor'],pt:[-.01,.28,.27,.48,'cor']},
+  maverick:{L:4.56,eixos:[.95,3.57],r:.31,cint:.93,antigo:1,roda:'rally',faixasSS:1,
+   body:[[0,.3],[0,.8],[.05,.88],[.6,.92],[1.4,1.26],[1.7,1.34],[2.3,1.34],[2.5,1.27],[2.85,.96],[4.3,.9],[4.52,.85],[4.56,.55],[4.5,.28],[.05,.27]],
+   vidros:[[[1.3,.95],[1.62,1.26],[2.0,1.29],[2.0,.95]],[[2.06,.95],[2.06,1.29],[2.43,1.28],[2.78,.97]]],
+   portas:[2.03,2.92],farol:{e:[4.52,.72,.04,.08]},lanterna:{p:[[0,.62],[.06,.62],[.06,.8],[0,.8]]},
+   pf:[4.45,4.66,.4,.5,'cromo'],pt:[-.06,.16,.4,.5,'cromo']},
+  civic:{L:4.49,eixos:[.9,3.6],r:.32,cint:1.03,roda:'raios5',
+   body:[[0,.32],[0,.9],[.05,.98],[.55,1.02],[1.0,1.33],[1.4,1.43],[2.2,1.43],[2.45,1.36],[3.3,.98],[4.15,.88],[4.42,.74],[4.49,.5],[4.4,.28],[.08,.27]],
+   vidros:[[[.95,1.06],[1.25,1.33],[1.45,1.39],[1.45,1.06]],[[1.53,1.06],[1.53,1.4],[2.15,1.41],[2.15,1.06]],[[2.23,1.06],[2.23,1.41],[2.45,1.37],[3.2,1.04]]],
+   portas:[1.5,2.19,3.25],farol:{p:[[3.95,.9],[4.4,.8],[4.45,.72],[4.1,.78]]},lanterna:{p:[[0,.85],[.35,.97],[.5,1.0],[.45,.92],[.02,.78]]},
+   pf:[4.25,4.5,.28,.5,'preto'],pt:[-.01,.3,.28,.45,'preto']},
+  golf:{L:4.27,eixos:[.8,3.43],r:.33,cint:1.0,roda:'raios5',
+   body:[[.05,.3],[0,.6],[.02,.95],[.1,1.3],[.3,1.42],[1.1,1.45],[1.75,1.43],[1.95,1.36],[2.85,.98],[3.6,.9],[4.1,.82],[4.25,.62],[4.27,.42],[4.2,.28]],
+   vidros:[[[.25,1.04],[.33,1.33],[.5,1.38],[.9,1.4],[.9,1.04]],[[1.0,1.04],[1.0,1.41],[1.7,1.41],[1.7,1.04]],[[1.78,1.04],[1.78,1.4],[1.93,1.37],[2.72,1.04]]],
+   portas:[.95,1.74,2.76],farol:{p:[[3.6,.92],[4.1,.84],[4.22,.75],[3.75,.82]]},lanterna:{p:[[0,.8],[.2,.85],[.3,1.02],[.05,1.0]]},
+   pf:[4.05,4.29,.28,.5,'preto'],pt:[-.02,.25,.28,.45,'preto'],filete:'#d32f2f'},
+  camaro:{L:4.84,eixos:[1.0,3.85],r:.35,cint:1.07,roda:'raios5',
+   body:[[0,.33],[0,.95],[.05,1.05],[.7,1.08],[1.25,1.32],[1.55,1.38],[2.2,1.38],[2.45,1.3],[3.05,1.06],[4.4,.98],[4.75,.85],[4.84,.6],[4.75,.32],[.1,.3]],
+   vidros:[[[1.4,1.1],[1.6,1.3],[1.85,1.33],[1.85,1.1]],[[1.92,1.1],[1.92,1.34],[2.4,1.32],[2.9,1.1]]],
+   portas:[1.9,3.0],farol:{p:[[4.45,.98],[4.8,.88],[4.82,.8],[4.5,.86]]},lanterna:{p:[[0,.8],[.08,.8],[.1,1.0],[0,1.0]]},
+   pf:[4.55,4.86,.3,.55,'cor'],pt:[-.02,.3,.3,.55,'cor']},
+ });
+ Object.assign(LARG,{kombi:1.72,marea:1.74,maverick:1.8,civic:1.75,golf:1.8,camaro:1.92});
+ Object.assign(FORMA,{kombi:{n:.08,t:.05,ln:.4,lt:.3,teto:.06},marea:{n:.2,t:.15,ln:.75,lt:.6,teto:.13},maverick:{n:.12,t:.12,ln:.6,lt:.6,teto:.1},
+  civic:{n:.28,t:.18,ln:.85,lt:.6,teto:.15},golf:{n:.26,t:.16,ln:.8,lt:.5,teto:.13},camaro:{n:.2,t:.16,ln:.85,lt:.6,teto:.14}});
+ if(typeof MOTOR!=='undefined')Object.assign(MOTOR,{kombi:{cil:4,boxer:1,idle:850,grave:.72},marea:{cil:5,idle:850,grave:.85,turbo:1},
+  maverick:{cil:8,idle:650,grave:.62,esportivo:1},civic:{cil:4,idle:850,grave:1.05,esportivo:1},golf:{cil:4,idle:800,grave:.9,turbo:1},camaro:{cil:8,idle:650,grave:.6,esportivo:1}});
+ novos.forEach(c=>{if(!CARROS.some(x=>x.id===c.id))CARROS.push(c);});
+ Object.assign(LAT,{kombi:{moldura:'cromo',frisos:[[.95,'cromo']]},
+  marea:{moldura:'preto',coluna:1,pisca:1,tampa:1,frisos:[[.55,'preto']]},
+  maverick:{moldura:'cromo',hardtop:1,tampa:1},civic:{moldura:'preto',coluna:1,pisca:1,saia:1,tampa:1},
+  golf:{moldura:'preto',coluna:1,pisca:1,saia:1,tampa:1,antena:1},camaro:{moldura:'preto',pisca:1,saia:1,tampa:1}});
+ Object.assign(FACE,{
+  kombi:{f:[['meio',1.55,.42,.88,0,'vidro'],['red',.98,.085,.72,0,'farol'],['par',.72,.04,.55,.78,'pisca']],t:[['par',1.0,.16,.8,.96,'lant'],['meio',1.55,.3,.72,0,'vidro']]},
+  marea:{f:[['par',.81,.1,.4,.96,'farol'],['meio',.8,.08,.38,0,'grade'],['meio',.45,.1,.5,0,'grade'],['par',.45,.04,.62,.82,'pisca']],t:[['par',.84,.18,.5,.98,'lant']]},
+  maverick:{f:[['meio',.7,.2,.97,0,'grade'],['red',.7,.085,.7,0,'farol'],['par',.47,.04,.55,.8,'pisca']],t:[['par',.7,.14,.4,.97,'lant']]},
+  civic:{f:[['par',.82,.09,.45,.97,'farol'],['meio',.78,.06,.42,0,'grade'],['meio',.45,.12,.55,0,'grade']],t:[['par',.92,.1,.45,.98,'lant']]},
+  golf:{f:[['par',.84,.1,.48,.97,'farol'],['meio',.84,.08,.48,0,'grade'],['meio',.81,.012,.48,0,'vermelho'],['meio',.45,.14,.6,0,'grade']],t:[['par',.93,.13,.55,.98,'lant']]},
+  camaro:{f:[['meio',.88,.14,.97,0,'grade'],['par',.885,.08,.62,.95,'farol'],['meio',.5,.12,.6,0,'grade']],t:[['par',.92,.12,.45,.97,'lant']]}});
+ if(typeof RIVAIS!=='undefined'&&!RIVAIS.some(r=>r.carro==='marea'))RIVAIS.splice(RIVAIS.length-1,0,
+  {nome:'Kombeiro Doido',carro:'kombi',nv:5,hab:.6,premio:900,cor:'#e9dfc4'},
+  {nome:'Turbo do Marea',carro:'marea',nv:4,hab:.85,premio:1800,cor:'#b71c1c'},
+  {nome:'Seu Maverick',carro:'maverick',nv:4,hab:.88,premio:2000,cor:'#e65100'},
+  {nome:'Japa do Civic',carro:'civic',nv:4,hab:.9,premio:2200,cor:'#eeeeee'},
+  {nome:'Gringo do Golf',carro:'golf',nv:4,hab:.92,premio:2500,cor:'#1565c0'},
+  {nome:'Tio do Camaro',carro:'camaro',nv:3,hab:.94,premio:2800,cor:'#1a1a1a'});
+}catch(e){console.log('carros novos',e);}})();
+
+// ================== MAIS PEÇAS ==================
+(function(){try{
+ [{id:'injecao',nome:'Injeção programável',ico:'💻',max:3,preco:500,desc:'+6% de potência por nível'},
+  {id:'intercooler',nome:'Intercooler',ico:'❄️',max:2,preco:650,desc:'+5% de potência por nível (só com turbo)'},
+  {id:'escapamento',nome:'Escape dimensionado',ico:'🔊',max:2,preco:400,desc:'+4% de potência por nível'},
+  {id:'embreagem',nome:'Embreagem reforçada',ico:'🦶',max:3,preco:450,desc:'Largada mais forte e troca mais rápida'},
+  {id:'suspensao',nome:'Suspensão de arrancada',ico:'🔩',max:2,preco:550,desc:'Mais tração na saída'},
+  {id:'rodasleves',nome:'Rodas leves',ico:'⚫',max:2,preco:380,desc:'-2% de peso por nível'}]
+  .forEach(p=>{if(!UPS.some(u=>u.id===p.id))UPS.push(p);});
+ // novas rodas e cores de neon
+ if(typeof RODAS_VIS!=='undefined')Object.assign(RODAS_VIS,{vermelha:['raios5','#c62828'],bronze:['teia','#b0763a'],azul:['raios6','#1e63c8']});
+ VIS.roda.ops.push(['vermelha','Vermelha',350],['bronze','Bronze BBS',450],['azul','Azul',350]);
+ VIS.neon.ops.push(['#ffea00','Amarelo',350],['#ffffff','Branco',350]);
+ VIS.aero.ops.forEach(o=>{if(o[0]==='2')o[1]='GT de corrida';});
+}catch(e){console.log('peças novas',e);}})();
+const _stats=stats;
+window.stats=function(c,u){const st=_stats(c,u);const g=k=>(u&&u[k])|0;
+ const f=(1+.06*g('injecao'))*(1+(g('turbo')>0?.05*g('intercooler'):0))*(1+.04*g('escapamento'));
+ st.pw*=f;st.vtop=Math.cbrt(st.pw*st.eff/st.k)*1.03;st.cvReal=st.pw/735.5;
+ st.grip+=.05*g('suspensao')+.03*g('embreagem');st.troca=Math.max(.12,st.troca-.03*g('embreagem'));
+ const pm=1-.02*g('rodasleves');st.m=(st.m-75)*pm+75;st.kg*=pm;return st;};
+const _dadosCarro=dadosCarro;
+window.dadosCarro=function(id){const x=_dadosCarro(id);UPS.forEach(u=>{if(!Number.isInteger(x[u.id]))x[u.id]=0;});return x;};
+window.minhaPresenca=function(extra){if(!NET.sala)return;const u=dadosCarro(S.sel),ups={};UPS.forEach(x=>{ups[x.id]=u[x.id]|0;});
+ Promise.resolve(NET.sala.presence(Object.assign({nome:apelido(),carro:S.sel,cor:u.cor,ups,vis:u.vis,num:u.num,host:NET.host},extra||{}))).catch(()=>{});};
 const _criarCarro3D=criarCarro3D;
 window.criarCarro3D=function(c,u,cor){const g=_criarCarro3D(c,u,cor);try{lateral(g,c,cor);}catch(e){console.log('lateral',e);}try{faces(g,c,cor);}catch(e){console.log('faces',e);}return g;};
 
