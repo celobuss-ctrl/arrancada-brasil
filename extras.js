@@ -1,7 +1,7 @@
 // ================== EXTRAS v1.2: progresso, app, laterais, mapa ==================
 (function(){
 'use strict';
-const VERSAO='2.0';
+const VERSAO='2.2';
 const URL_APP_NOVO='https://celobuss-ctrl.github.io/arrancada-brasil/';
 const URL_JOGO=location.hostname.endsWith('github.io')?location.href.split('#')[0]:'https://claude.ai/artifact/8bkCQKBSMYVbUBwdF1BkDs';
 
@@ -35,12 +35,23 @@ const b64e=s=>btoa(unescape(encodeURIComponent(s)));
 const b64d=s=>decodeURIComponent(escape(atob(s)));
 const inteiro=(v,a,b,p)=>Number.isInteger(v)?Math.max(a,Math.min(b,v)):p;
 function gerarCodigo(){
- CARROS.forEach(c=>dadosCarro(c.id));
- return 'ARB1-'+b64e(JSON.stringify({v:1,grana:S.grana,sel:S.sel,sel2:S.sel2,fase:S.fase,apelido:S.apelido,carros:S.carros}));
+ // só vai no código o que foi mexido (fica bem mais curto)
+ const carros={};
+ for(const id in S.carros){const x=S.carros[id],o={};let mexeu=false;
+  UPS.forEach(u=>{if(x[u.id]|0){o[u.id]=x[u.id]|0;mexeu=true;}});
+  if(x.tem&&x.tem.length){o.tem=x.tem;mexeu=true;}
+  if(x.vis){const v={};for(const k in x.vis)if(x.vis[k]!==visPadrao()[k]){v[k]=x.vis[k];mexeu=true;}if(Object.keys(v).length)o.vis=v;}
+  const c=CARROS.find(c=>c.id===id);if(c&&x.cor&&x.cor!==c.cor){o.cor=x.cor;mexeu=true;}
+  if(mexeu)carros[id]=o;}
+ return 'ARB1-'+b64e(JSON.stringify({v:1,grana:S.grana,sel:S.sel,fase:S.fase,apelido:S.apelido,carros}));
 }
 function lerCodigo(txt){
- const t=String(txt||'').replace(/\s+/g,''),m=t.match(/^ARB1-?([A-Za-z0-9+/=]+)$/i);if(!m)return null;
- let d;try{d=JSON.parse(b64d(m[1]));}catch(e){return null;}
+ let t=String(txt||'').replace(/\s+/g,'');
+ if(/%[0-9A-F]{2}/i.test(t)){try{t=decodeURIComponent(t);}catch(e){}}
+ const i=t.toUpperCase().lastIndexOf('ARB1');if(i<0)return null;
+ let b=t.slice(i+4).replace(/^-/,'').replace(/[^A-Za-z0-9+/=_-]/g,'').replace(/-/g,'+').replace(/_/g,'/').replace(/=+$/,'');
+ while(b.length%4)b+='=';
+ let d;try{d=JSON.parse(b64d(b));}catch(e){return null;}
  return d&&typeof d==='object'&&d.carros&&typeof d.carros==='object'?d:null;
 }
 // junta o progresso: fica sempre com o melhor dos dois (não perde nada)
@@ -77,6 +88,7 @@ function abrirProgresso(){
   <div style="height:16px"></div>
   ${location.hostname.endsWith('github.io')?'':'<div style="height:12px"></div><button class="btn peq" id="mxLevar" style="background:#00897b;box-shadow:0 5px 0 #00564d">📲 Levar tudo para o app novo</button><div style="height:4px"></div>'}
   <b>2. Trouxe um código de outro lugar?</b><textarea id="mxCola" placeholder="Cole aqui o código (começa com ARB1-)"></textarea>
+  <button class="btn cinza peq" id="mxColar">📋 Colar</button> 
   <button class="btn azul peq" id="mxUsar">✅ Usar este código</button>
   <div id="mxMsg" style="margin-top:10px"></div>`);
  const ta=m.querySelector('#mxCod'),msg=m.querySelector('#mxMsg');ta.value=cod;
@@ -84,9 +96,11 @@ function abrirProgresso(){
  const lv=m.querySelector('#mxLevar');
  if(lv)lv.onclick=()=>{const link=URL_APP_NOVO+'#prog='+encodeURIComponent(ta.value);ta.value=link;
   copiar(link,ta,msg,'Link copiado! Agora abra o CHROME (não o Claude), cole na barra de endereço e entre. O app novo abre já com as melhorias.');};
+ m.querySelector('#mxColar').onclick=async()=>{try{const t=await navigator.clipboard.readText();if(t){m.querySelector('#mxCola').value=t;m.querySelector('#mxUsar').click();return;}}catch(e){}
+  msg.className='erro';msg.textContent='Não deu para colar sozinho: segure o dedo no campo acima e escolha Colar.';};
  m.querySelector('#mxUsar').onclick=()=>{
   const d=lerCodigo(m.querySelector('#mxCola').value);
-  if(!d){msg.className='erro';msg.textContent='Código inválido. Copie ele inteiro e tente de novo.';return;}
+  if(!d){msg.className='erro';msg.textContent='Código incompleto ou inválido. No outro lugar, toque em "Copiar meu código" (o botão amarelo) e cole aqui de novo.';return;}
   juntar(d);msg.className='ok';msg.textContent='Pronto! Melhorias transferidas e salvas neste celular. 🎉';
   ta.value=gerarCodigo();m.querySelector('#mxCola').value='';
   const g=document.getElementById('grMenu');if(g)g.textContent='💰 '+fmt(S.grana);
@@ -252,6 +266,12 @@ function lateral(g,c,cor){
  if(cfg.antena){const x=d.L*.62,y=zl(x,1.3)>0?1.3:1.2;const a=new THREE.Mesh(new THREE.CylinderGeometry(.006,.008,.55,6),M.preto);a.position.set(x,Math.max(...d.body.map(p=>p[1]))+.25,0);a.rotation.z=.25;add(a);}
  // grade lateral da tampa traseira do Fusca (respiros do motor)
  if(cfg.respiros){for(let i=0;i<4;i++){const y=.95+i*.05;tira(.18+i*.035,y,.42+i*.035,y+.05,.012,.012,.004,M.preto,[1,-1]);}}
+
+ // asa traseira (Ferrari F40)
+ if(cfg.asa){const yT=Math.max(...d.body.filter(p=>p[0]<.5).map(p=>p[1])),W2=g.W;
+  for(const s2 of [-1,1]){const st2=new THREE.Mesh(new THREE.BoxGeometry(.08,.16,.05),M.tinta);st2.position.set(.22,yT+.07,s2*W2*.33);add(st2);}
+  const pl=new THREE.Mesh(new THREE.BoxGeometry(.34,.035,W2*.98),M.tinta);pl.position.set(.2,yT+.16,0);pl.rotation.z=.06;add(pl);
+  for(const s2 of [-1,1]){const en=new THREE.Mesh(new THREE.BoxGeometry(.36,.12,.02),M.tinta);en.position.set(.2,yT+.12,s2*W2*.49);add(en);}}
  // estribo do Fusca (entre os para-lamas)
  if(cfg.estribo){const x0=d.eixos[0]+.55,x1=d.eixos[1]-.55;
   for(let x=x0;x<x1-.01;x+=.2){const xe=Math.min(x1,x+.2),xm=(x+xe)/2,z=zl(xm,.5);if(z<.15)continue;
@@ -329,7 +349,7 @@ function faces(g,c,cor){
       if(antigo){const mol=add(new THREE.Mesh(new THREE.BoxGeometry(prof*.8,h+.03,w+.03),M.cromo));mol.position.set(xp-dir*.008,y,0);}}}
    else if(tipo==='red'){for(const s of [-1,1]){const zc=s*a*hw;
      const aro=add(new THREE.Mesh(new THREE.CylinderGeometry(h*1.15,h*1.15,.04,24),M.cromo));aro.rotation.z=Math.PI/2;aro.position.set(xp+dir*.01,y,zc);
-     const l=add(new THREE.Mesh(new THREE.SphereGeometry(h,20,12,0,Math.PI*2,0,Math.PI/2),M.farol));l.rotation.z=-dir*Math.PI/2;l.scale.y=.5;l.position.set(xp+dir*.02,y,zc);}}
+     const l=add(new THREE.Mesh(new THREE.SphereGeometry(h,20,12,0,Math.PI*2,0,Math.PI/2),mat));l.rotation.z=-dir*Math.PI/2;l.scale.y=.5;l.position.set(xp+dir*.02,y,zc);}}
   }}
 }
 
@@ -474,6 +494,104 @@ function faces(g,c,cor){
   {id:'puma',nome:'Puma GTB',ano:1979,cv:171,kg:1150,vmax:200,tipo:'coupe',cor:'#ff5722',red:5000}]
   .forEach(c=>{if(!CARROS.some(x=>x.id===c.id))CARROS.push(c);});
 }catch(e){console.log('lote3',e);}})();
+
+// ================== MAIS CARROS (lote 4) ==================
+(function(){try{
+ const cp=o=>JSON.parse(JSON.stringify(o));
+ DES.unoturbo=cp(DES.uno);LARG.unoturbo=LARG.uno;FORMA.unoturbo=cp(FORMA.uno);
+ Object.assign(DES,{
+  charger:{L:5.02,eixos:[1.05,3.88],r:.33,cint:.95,antigo:1,roda:'rally',faixasSS:1,
+   body:[[0,.32],[0,.82],[.05,.9],[.8,.94],[1.55,1.3],[1.85,1.38],[2.55,1.38],[2.75,1.3],[3.15,.98],[4.8,.92],[5.0,.86],[5.02,.55],[4.95,.3],[.05,.3]],
+   vidros:[[[1.48,.98],[1.78,1.3],[2.2,1.32],[2.2,.98]],[[2.26,.98],[2.26,1.32],[2.66,1.31],[3.05,1.0]]],
+   portas:[2.23,3.2],farol:{e:[4.98,.74,.04,.08]},lanterna:{p:[[0,.65],[.06,.65],[.06,.82],[0,.82]]},
+   pf:[4.9,5.1,.42,.52,'cromo'],pt:[-.08,.12,.42,.52,'cromo']},
+  onix:{L:4.16,eixos:[.75,3.3],r:.31,cint:1.02,roda:'raios5',
+   body:[[.05,.3],[0,.6],[.02,.98],[.12,1.32],[.35,1.45],[1.25,1.47],[1.7,1.44],[1.9,1.38],[2.85,.98],[3.6,.9],[4.05,.8],[4.15,.6],[4.16,.42],[4.1,.28]],
+   vidros:[[[.25,1.06],[.35,1.36],[.6,1.42],[.85,1.43],[.85,1.06]],[[.93,1.06],[.93,1.44],[1.62,1.44],[1.62,1.06]],[[1.7,1.06],[1.7,1.43],[1.85,1.4],[2.72,1.05]]],
+   portas:[.9,1.66,2.78],farol:{p:[[3.6,.92],[4.05,.84],[4.13,.76],[3.75,.82]]},lanterna:{p:[[0,.85],[.15,.9],[.25,1.08],[.04,1.08]]},
+   pf:[3.95,4.18,.28,.5,'cor'],pt:[-.02,.26,.28,.48,'cor']},
+  up:{L:3.6,eixos:[.56,2.98],r:.3,cint:1.03,roda:'raios5',
+   body:[[.02,.3],[0,.6],[0,1.0],[.05,1.38],[.2,1.5],[1.6,1.5],[1.8,1.45],[2.6,1.0],[3.4,.9],[3.58,.75],[3.6,.45],[3.55,.28]],
+   vidros:[[[.15,1.07],[.18,1.42],[.85,1.44],[.85,1.07]],[[.93,1.07],[.93,1.45],[1.7,1.45],[2.48,1.06]]],
+   portas:[.9,2.55],farol:{p:[[3.3,.92],[3.55,.84],[3.6,.76],[3.38,.82]]},lanterna:{p:[[0,.85],[.04,.85],[.05,1.2],[0,1.2]]},
+   pf:[3.4,3.62,.28,.55,'cor'],pt:[-.02,.2,.28,.55,'cor']},
+  supra:{L:4.52,eixos:[.95,3.5],r:.32,cint:.93,roda:'raios5',
+   body:[[0,.32],[0,.8],[.05,.92],[.6,.98],[1.25,1.22],[1.55,1.27],[2.05,1.27],[2.3,1.2],[2.85,.92],[4.2,.78],[4.45,.65],[4.52,.45],[4.42,.28],[.08,.28]],
+   vidros:[[[1.2,.97],[1.48,1.2],[1.68,1.23],[1.68,.97]],[[1.75,.97],[1.75,1.24],[2.22,1.22],[2.75,.95]]],
+   portas:[1.72,2.82],farol:{p:[[4.15,.78],[4.48,.68],[4.5,.6],[4.2,.68]]},lanterna:{p:[[0,.72],[.05,.72],[.08,.9],[0,.9]]},
+   pf:[4.3,4.54,.28,.5,'cor'],pt:[-.02,.3,.28,.5,'cor']},
+  mustang:{L:4.79,eixos:[1.0,3.72],r:.35,cint:1.04,roda:'raios5',
+   body:[[0,.33],[0,.92],[.05,1.02],[.55,1.06],[1.2,1.32],[1.55,1.38],[2.15,1.38],[2.4,1.3],[3.0,1.03],[4.35,.95],[4.7,.85],[4.79,.6],[4.7,.32],[.1,.3]],
+   vidros:[[[1.38,1.07],[1.6,1.3],[1.88,1.33],[1.88,1.07]],[[1.95,1.07],[1.95,1.34],[2.35,1.32],[2.88,1.06]]],
+   portas:[1.92,2.95],farol:{p:[[4.4,.95],[4.75,.86],[4.77,.78],[4.45,.85]]},lanterna:{p:[[0,.82],[.06,.82],[.08,1.0],[0,1.0]]},
+   pf:[4.5,4.81,.3,.55,'cor'],pt:[-.02,.3,.3,.55,'cor']},
+ });
+ Object.assign(LARG,{charger:1.9,onix:1.73,up:1.65,supra:1.81,mustang:1.92});
+ Object.assign(FORMA,{charger:{n:.12,t:.12,ln:.7,lt:.7,teto:.1},onix:{n:.26,t:.16,ln:.8,lt:.5,teto:.14},up:{n:.15,t:.08,ln:.5,lt:.3,teto:.1},
+  supra:{n:.3,t:.2,ln:.9,lt:.7,teto:.16},mustang:{n:.2,t:.16,ln:.85,lt:.6,teto:.14}});
+ if(typeof MOTOR!=='undefined')Object.assign(MOTOR,{unoturbo:{cil:4,idle:900,grave:.95,turbo:1},charger:{cil:8,idle:600,grave:.58,esportivo:1},
+  onix:{cil:3,idle:850,grave:1,turbo:1},up:{cil:3,idle:850,grave:1,turbo:1},supra:{cil:6,idle:800,grave:.85,turbo:1},mustang:{cil:8,idle:650,grave:.6,esportivo:1}});
+ Object.assign(LAT,{unoturbo:{moldura:'preto',coluna:1,pisca:1,saia:1,tampa:1,antena:1},charger:{moldura:'cromo',hardtop:1,tampa:1},
+  onix:{moldura:'preto',coluna:1,pisca:1,saia:1,tampa:1,antena:1},up:{moldura:'preto',coluna:1,pisca:1,tampa:1},
+  supra:{moldura:'preto',pisca:1,tampa:1},mustang:{moldura:'preto',pisca:1,saia:1,tampa:1}});
+ FACE.unoturbo=cp(FACE.uno);
+ Object.assign(FACE,{
+  charger:{f:[['meio',.74,.18,.97,0,'grade'],['red',.74,.08,.72,0,'farol'],['red',.74,.07,.48,0,'farol']],t:[['meio',.74,.14,.9,0,'lant']]},
+  onix:{f:[['par',.86,.07,.5,.96,'farol'],['meio',.82,.07,.48,0,'grade'],['meio',.45,.13,.55,0,'grade']],t:[['par',.98,.12,.55,.98,'lant']]},
+  up:{f:[['par',.84,.08,.5,.95,'farol'],['meio',.84,.05,.5,0,'preto'],['meio',.45,.12,.55,0,'grade']],t:[['par',1.02,.3,.75,.97,'lant'],['meio',.95,.45,.7,0,'vidro']]},
+  supra:{f:[['par',.7,.07,.5,.95,'farol'],['meio',.42,.12,.6,0,'grade']],t:[['red',.82,.075,.75,0,'lant'],['red',.82,.07,.5,0,'lant']]},
+  mustang:{f:[['meio',.78,.18,.7,0,'grade'],['par',.88,.07,.62,.95,'farol']],t:[['par',.92,.12,.4,.95,'lant']]}});
+ [{id:'unoturbo',nome:'Uno Turbo i.e.',ano:1994,cv:118,kg:960,vmax:195,tipo:'hatch',cor:'#c62828',red:6000},
+  {id:'charger',nome:'Dodge Charger R/T',ano:1971,cv:215,kg:1600,vmax:190,tipo:'coupe',cor:'#7b1fa2',red:4800},
+  {id:'onix',nome:'Onix 1.0 Turbo',ano:2020,cv:116,kg:1050,vmax:190,tipo:'hatch',cor:'#90a4ae',red:6000},
+  {id:'up',nome:'Up TSI',ano:2017,cv:105,kg:960,vmax:184,tipo:'hatch',cor:'#f4511e',red:6000},
+  {id:'supra',nome:'Toyota Supra',ano:1994,cv:330,kg:1510,vmax:250,tipo:'coupe',cor:'#f57c00',red:7000},
+  {id:'mustang',nome:'Mustang GT',ano:2018,cv:466,kg:1700,vmax:250,tipo:'coupe',cor:'#0d47a1',red:7400}]
+  .forEach(c=>{if(!CARROS.some(x=>x.id===c.id))CARROS.push(c);});
+}catch(e){console.log('lote4',e);}})();
+
+// ================== MAIS CARROS (lote 5) ==================
+(function(){try{
+ Object.assign(DES,{
+  fiesta:{L:3.97,eixos:[.7,3.19],r:.31,cint:1.04,roda:'raios5',
+   body:[[.05,.3],[0,.6],[.02,.98],[.12,1.33],[.35,1.46],[1.15,1.48],[1.6,1.44],[1.8,1.38],[2.8,.98],[3.45,.9],[3.9,.78],[3.97,.55],[3.92,.3]],
+   vidros:[[[.25,1.08],[.33,1.36],[.6,1.42],[.85,1.43],[.85,1.08]],[[.93,1.08],[.93,1.44],[1.55,1.44],[1.55,1.08]],[[1.63,1.08],[1.63,1.43],[1.76,1.4],[2.68,1.06]]],
+   portas:[.9,1.59,2.74],farol:{p:[[3.45,.95],[3.88,.84],[3.95,.74],[3.6,.84]]},lanterna:{p:[[0,.85],[.08,.88],[.14,1.2],[.03,1.2]]},
+   pf:[3.75,3.99,.28,.52,'cor'],pt:[-.02,.24,.28,.5,'cor']},
+  ka:{L:3.89,eixos:[.65,3.14],r:.3,cint:1.05,roda:'raios5',
+   body:[[.04,.3],[0,.6],[.02,1.0],[.1,1.36],[.3,1.5],[1.2,1.52],[1.65,1.48],[1.85,1.42],[2.75,1.0],[3.45,.92],[3.83,.8],[3.89,.55],[3.84,.3]],
+   vidros:[[[.22,1.1],[.3,1.4],[.55,1.46],[.85,1.47],[.85,1.1]],[[.93,1.1],[.93,1.48],[1.6,1.48],[1.6,1.1]],[[1.68,1.1],[1.68,1.47],[1.8,1.44],[2.63,1.08]]],
+   portas:[.9,1.64,2.7],farol:{p:[[3.45,.95],[3.82,.85],[3.88,.76],[3.55,.85]]},lanterna:{p:[[0,.88],[.06,.9],[.1,1.2],[.02,1.2]]},
+   pf:[3.65,3.91,.28,.52,'cor'],pt:[-.02,.24,.28,.5,'cor']},
+  ferrari:{L:4.36,eixos:[.95,3.4],r:.33,cint:.82,roda:'raios5',
+   body:[[0,.32],[0,.95],[.05,1.0],[.4,1.0],[.9,1.05],[1.55,1.13],[2.05,1.12],[2.6,.86],[3.6,.72],[4.25,.6],[4.36,.45],[4.3,.3],[.1,.3]],
+   vidros:[[[1.55,.86],[1.62,1.08],[2.0,1.09],[2.45,.86]]],
+   portas:[1.45,2.55],farol:{p:[[4.1,.66],[4.33,.58],[4.35,.52],[4.12,.58]]},lanterna:{e:[.02,.85,.02,.06]},
+   pf:[4.15,4.38,.3,.45,'cor'],pt:[-.01,.25,.3,.5,'preto']},
+  dolphin:{L:3.78,eixos:[.62,3.12],r:.31,cint:1.06,roda:'raios5',
+   body:[[.04,.3],[0,.6],[.02,1.05],[.1,1.42],[.3,1.56],[1.35,1.58],[1.75,1.52],[1.95,1.45],[2.75,1.0],[3.45,.92],[3.74,.8],[3.78,.55],[3.72,.3]],
+   vidros:[[[.2,1.12],[.27,1.45],[.5,1.52],[.85,1.53],[.85,1.12]],[[.93,1.12],[.93,1.54],[1.65,1.54],[1.65,1.12]],[[1.73,1.12],[1.73,1.53],[1.88,1.5],[2.65,1.1]]],
+   portas:[.9,1.69,2.7],farol:{p:[[3.45,.96],[3.72,.86],[3.76,.78],[3.55,.86]]},lanterna:{p:[[0,1.0],[.05,1.02],[.06,1.08],[0,1.06]]},
+   pf:[3.55,3.8,.28,.55,'cor'],pt:[-.02,.22,.28,.55,'cor']},
+ });
+ Object.assign(LARG,{fiesta:1.72,ka:1.7,ferrari:1.98,dolphin:1.72});FORMA.dolphin={n:.3,t:.12,ln:.75,lt:.4,teto:.15};
+ if(typeof MOTOR!=='undefined')MOTOR.dolphin={cil:2,idle:1400,grave:2.4};
+ LAT.dolphin={moldura:'preto',coluna:1,saia:1,tampa:1};
+ FACE.dolphin={f:[['par',.88,.06,.45,.95,'farol'],['meio',.45,.08,.55,0,'grade']],t:[['meio',1.04,.035,.95,0,'lant']]};
+ Object.assign(FORMA,{fiesta:{n:.28,t:.16,ln:.8,lt:.5,teto:.14},ka:{n:.26,t:.14,ln:.75,lt:.45,teto:.13},ferrari:{n:.35,t:.15,ln:1.0,lt:.6,teto:.25}});
+ if(typeof MOTOR!=='undefined')Object.assign(MOTOR,{fiesta:{cil:4,idle:850,grave:1},ka:{cil:3,idle:850,grave:1},ferrari:{cil:8,idle:900,grave:.8,turbo:1,esportivo:1}});
+ Object.assign(LAT,{fiesta:{moldura:'preto',coluna:1,pisca:1,saia:1,tampa:1,antena:1},ka:{moldura:'preto',coluna:1,pisca:1,tampa:1,antena:1},
+  ferrari:{moldura:'preto',tampa:1,saia:1,asa:1}});
+ Object.assign(FACE,{
+  fiesta:{f:[['par',.86,.08,.45,.96,'farol'],['meio',.72,.12,.55,0,'grade'],['meio',.42,.1,.55,0,'grade']],t:[['par',1.0,.3,.75,.98,'lant']]},
+  ka:{f:[['par',.88,.08,.45,.96,'farol'],['meio',.74,.12,.55,0,'grade'],['meio',.42,.1,.55,0,'grade']],t:[['par',1.02,.3,.75,.98,'lant']]},
+  ferrari:{f:[['par',.6,.05,.5,.9,'farol'],['meio',.42,.08,.6,0,'grade']],t:[['red',.86,.06,.75,0,'lant'],['red',.86,.06,.5,0,'lant'],['meio',.5,.12,.8,0,'grade']]}});
+ [{id:'fiesta',nome:'New Fiesta 1.6',ano:2014,cv:130,kg:1150,vmax:190,tipo:'hatch',cor:'#d32f2f',red:6500},
+  {id:'ka',nome:'Ford Ka 1.0',ano:2015,cv:85,kg:1000,vmax:165,tipo:'hatch',cor:'#fbc02d',red:6300},
+  {id:'ferrari',nome:'Ferrari F40',ano:1987,cv:478,kg:1100,vmax:324,tipo:'coupe',cor:'#d50000',red:7700},
+  {id:'dolphin',nome:'BYD Dolphin Mini (elétrico)',ano:2024,cv:75,kg:1240,vmax:130,tipo:'hatch',cor:'#b2dfdb',red:12000}]
+  .forEach(c=>{if(!CARROS.some(x=>x.id===c.id))CARROS.push(c);});
+}catch(e){console.log('lote5',e);}})();
 // ================== MAIS PEÇAS ==================
 (function(){try{
  [{id:'injecao',nome:'Injeção programável',ico:'💻',max:3,preco:500,desc:'+6% de potência por nível'},
@@ -709,5 +827,57 @@ window.entrarSala=async function(){
  const base=pr.erro==='peer-unavailable'?MSG_SEM_CODIGO:pr.erro==='sem-conexao'?MSG_BLOQUEADO:MSG_FALHA;
  msgNet(base+diag(rd,pr,md));
 };
+// ================== QUEM ESTÁ ONLINE + CONVITES ==================
+const LOBBY={sala:null,eu:null,vistos:{},convVisto:{},conectando:false};
+const NO_CLAUDE=/claudeusercontent\.com$/.test(location.hostname)||(window.parent!==window&&!location.hostname.endsWith('github.io'));
+async function entrarLobby(){
+ if(LOBBY.sala||LOBBY.conectando||NO_CLAUDE)return;LOBBY.conectando=true;
+ try{const sala=await salaMqtt('lobby');LOBBY.sala=sala;LOBBY.eu=(sala.peers().find(p=>p.sameTab)||{}).peer;
+  presencaLobby();sala.onPeers(ch=>{verConvites(ch.peers);desenharLobby();});
+  setInterval(presencaLobby,4000);}catch(e){setTimeout(()=>{LOBBY.conectando=false;entrarLobby();},15000);return;}
+ LOBBY.conectando=false;
+}
+function presencaLobby(extra){if(!LOBBY.sala)return;
+ const ocupado=!!(corrida&&corrida.info&&corrida.info.tipo==='online');
+ LOBBY.sala.presence(Object.assign({nome:apelido(),carro:S.sel,ocupado},extra||{})).catch(()=>{});}
+function jogadoresOnline(){if(!LOBBY.sala)return[];
+ return LOBBY.sala.peers().filter(p=>!p.sameTab&&p.presence&&typeof p.presence.nome==='string');}
+function desenharLobby(){
+ const el=document.getElementById('listaOnline');if(!el)return;
+ if(NO_CLAUDE){el.innerHTML='<small>Para ver e convidar quem está online, abra o app novo: <b>celobuss-ctrl.github.io/arrancada-brasil</b></small>';return;}
+ if(!LOBBY.sala){el.innerHTML='<small>Conectando...</small>';return;}
+ const js=jogadoresOnline();
+ if(!js.length){el.innerHTML='<small>Ninguém online agora. Quando alguém abrir o jogo, aparece aqui.</small>';return;}
+ el.innerHTML='';
+ js.forEach(p=>{const c=CARROS.find(c=>c.id===p.presence.carro);const d=document.createElement('div');
+  d.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px 0';
+  const t=document.createElement('span');t.style.textAlign='left';t.innerHTML='🟢 <b></b> <small></small>';
+  t.querySelector('b').textContent=String(p.presence.nome).slice(0,14);t.querySelector('small').textContent=(c?c.nome:'')+(p.presence.ocupado?' · correndo':'');
+  const b=document.createElement('button');b.className='btn peq amarelo';b.textContent='Convidar';b.disabled=!!p.presence.ocupado;if(b.disabled)b.style.opacity=.5;
+  b.onclick=()=>convidar(p.peer,b);d.appendChild(t);d.appendChild(b);el.appendChild(d);});
+}
+async function convidar(id,btn){
+ btn.disabled=true;btn.textContent='Abrindo...';
+ if(!NET.sala||!NET.host){await window.criarSala();}
+ if(!NET.sala){btn.disabled=false;btn.textContent='Convidar';return;}
+ presencaLobby({convite:{para:id,codigo:NET.codigo,t:Date.now(),de:apelido()}});
+ msgNet('📨 Convite enviado! Esperando a pessoa aceitar...');
+ setTimeout(desenharLobby,500);
+}
+function verConvites(ps){
+ for(const p of ps||[]){const c=p.presence&&p.presence.convite;
+  if(!c||c.para!==LOBBY.eu||typeof c.codigo!=='string'||!/^\d{4}$/.test(c.codigo))continue;
+  if(LOBBY.convVisto[p.peer]===c.t||Date.now()-c.t>120000)continue;LOBBY.convVisto[p.peer]=c.t;
+  if(NET.sala)continue;
+  const m=modal('<h3>🏁 Convite para correr!</h3><p class="dica" style="margin:0 auto 12px"><b id="mxDe"></b> te chamou para uma corrida online.</p><button class="btn" id="mxAceitar">✅ Aceitar</button>');
+  m.querySelector('#mxDe').textContent=String(c.de||p.presence.nome||'Alguém').slice(0,14);
+  m.querySelector('#mxAceitar').onclick=()=>{fechar();abrirModo('online');setTimeout(()=>{const i=document.getElementById('codigo');if(i){i.value=c.codigo;window.entrarSala();}},100);};}
+}
+const _renderOnline=renderOnline;
+window.renderOnline=function(box){_renderOnline(box);
+ const d=document.createElement('div');d.className='carreira';d.innerHTML='<b>👥 Jogadores online</b><div id="listaOnline" style="margin-top:8px"></div>';
+ const ref=box.querySelector('#netMsg');box.insertBefore(d,ref||null);desenharLobby();entrarLobby();};
+setTimeout(entrarLobby,1500);
+
 obterRoom2();
 })();
