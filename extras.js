@@ -831,13 +831,13 @@ const MODELOS={
  p407:{arquivo:'modelos/p407.glb',autor:'KOElkastasbers',fonte:'https://sketchfab.com/3d-models/peugeot-407-a558be03c05a4c6c95e950438f9ec401',licenca:'Sketchfab Standard',
   frente:'+z',pintura:/paint|body/i,rodas:/jante|pneu|Exterieur02/i},
 };
-const GLB={},GLBp={};
+const GLB={},GLBp={},GLB_FALHOU={};
 function carregarLoader(){if(THREE.GLTFLoader)return Promise.resolve();return carregarScript('GLTFLoader.js');}
 function carregarGLB(id){
  if(GLBp[id])return GLBp[id];const M=MODELOS[id];
  GLBp[id]=carregarLoader().then(()=>new Promise((res,rej)=>new THREE.GLTFLoader().load(M.arquivo,g=>{GLB[id]=g.scene;res(g.scene);},undefined,rej)))
   .then(sc=>{try{for(const k in FOTO.cache)if(k.startsWith(id+'|'))delete FOTO.cache[k];if(document.getElementById('garagem').classList.contains('ativa')){GAR.chave='';renderGaragem();}}catch(e){}return sc;})
-  .catch(e=>{console.log('modelo 3D',id,e);GLBp[id]=null;});
+  .catch(e=>{console.log('modelo 3D',id,e);GLB_FALHOU[id]=1;});
  return GLBp[id];
 }
 function carroGLB(c,u,cor){
@@ -866,16 +866,16 @@ function carroGLB(c,u,cor){
  LARG.p407=1.81;FORMA.p407=cp(FORMA.p408);if(typeof MOTOR!=='undefined')MOTOR.p407=cp(MOTOR.p408);
  LAT.p407=cp(LAT.p408);FACE.p407=cp(FACE.p408);
  if(!CARROS.some(c=>c.id==='p407'))CARROS.push({id:'p407',nome:'Peugeot 407 ⭐ 3D real',ano:2008,cv:143,kg:1420,vmax:210,tipo:'sedan',cor:'#9aa4ad',red:6200});
- setTimeout(()=>{for(const id in MODELOS)carregarGLB(id);},2500);
+ setTimeout(()=>{if(NO_CLAUDE)return;for(const id in MODELOS)carregarGLB(id);},2500);
 }catch(e){console.log('p407',e);}})();
 // crédito do autor do modelo na Garagem
 const _renderGaragemX=renderGaragem;
 window.renderGaragem=function(){_renderGaragemX();try{const M=MODELOS[S.sel];const f=document.getElementById('ficha');if(!f)return;
  let cr=document.getElementById('creditoModelo');if(!M){if(cr)cr.remove();return;}
  if(!cr){cr=document.createElement('div');cr.id='creditoModelo';cr.style.cssText='grid-column:1/-1;font-size:11px;opacity:.7;text-align:center';f.parentNode.insertBefore(cr,f.nextSibling);}
- cr.textContent='Modelo 3D: '+M.autor+' (Sketchfab) · Licença: '+M.licenca+(GLB[S.sel]?'':' · carregando...');}catch(e){}};
+ cr.textContent=(NO_CLAUDE||GLB_FALHOU[S.sel])?'Modelo 3D real disponível no app novo (celobuss-ctrl.github.io/arrancada-brasil)':'Modelo 3D: '+M.autor+' (Sketchfab) · Licença: '+M.licenca+(GLB[S.sel]?'':' · carregando...');}catch(e){}};
 const _criarCarro3D=criarCarro3D;
-window.criarCarro3D=function(c,u,cor){if(MODELOS[c.id]){if(GLB[c.id]){try{return carroGLB(c,u,cor);}catch(e){console.log('glb',e);}}else carregarGLB(c.id);}
+window.criarCarro3D=function(c,u,cor){if(MODELOS[c.id]&&!GLB_FALHOU[c.id]&&!NO_CLAUDE){if(GLB[c.id]){try{return carroGLB(c,u,cor);}catch(e){console.log('glb',e);}}else carregarGLB(c.id);}
  const g=_criarCarro3D(c,u,cor);try{lateral(g,c,cor);}catch(e){console.log('lateral',e);}try{faces(g,c,cor);}catch(e){console.log('faces',e);}return g;};
 
 // lateral no desenho 2D (miniaturas da garagem e pista 2D)
