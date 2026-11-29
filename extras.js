@@ -1,7 +1,7 @@
 // ================== EXTRAS v1.2: progresso, app, laterais, mapa ==================
 (function(){
 'use strict';
-const VERSAO='2.2';
+const VERSAO='2.4';
 const URL_APP_NOVO='https://celobuss-ctrl.github.io/arrancada-brasil/';
 const URL_JOGO=location.hostname.endsWith('github.io')?location.href.split('#')[0]:'https://claude.ai/artifact/8bkCQKBSMYVbUBwdF1BkDs';
 
@@ -114,6 +114,11 @@ setTimeout(()=>{try{const h=location.hash;if(!h.startsWith('#prog='))return;cons
   modal('<h3>🎉 Melhorias transferidas!</h3><p class="dica" style="margin:0 auto">O carro, as peças e o dinheiro já estão salvos neste app.</p>');}
  else modal('<h3>😕 Código inválido</h3><p class="dica" style="margin:0 auto">Volte no app antigo e toque de novo em 📲 Levar tudo para o app novo.</p>');}catch(e){}},400);
 
+
+// ================== PRESENTE: R$ 100 MIL PARA CADA JOGADOR (uma vez por celular) ==================
+setTimeout(()=>{try{if(S.bonus100k)return;S.grana=(S.grana|0)+100000;S.bonus100k=1;salvar();
+ const g=document.getElementById('grMenu');if(g)g.textContent='💰 '+fmt(S.grana);
+ modal('<h3>🎁 Presente!</h3><p class="dica" style="margin:0 auto">Você ganhou <b style="color:#7CFC7C">R$ 100.000</b> para montar o seu carro. Boa arrancada! 🏁</p>');}catch(e){}},900);
 // ---------- baixar app (ícone na tela inicial) ----------
 let pedidoInstalar=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();pedidoInstalar=e;});
@@ -649,6 +654,50 @@ window.desenharCarro=function(ctx,c,cor,x,y,s,giro,opts){
   ctx.restore();}catch(e){}
 };
 
+
+// ================== FOTOS 3D DOS CARROS NA LISTA ==================
+const FOTO={r:null,cena:null,cache:{},fila:[],espera:{},rodando:false,falhou:false};
+function fotoInit(){
+ if(FOTO.r||FOTO.falhou)return!!FOTO.r;
+ try{if(!window.THREE)throw 0;const cv=document.createElement('canvas');cv.width=320;cv.height=150;
+  const r=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true,preserveDrawingBuffer:true});r.setPixelRatio(1);r.setSize(320,150,false);
+  r.outputEncoding=THREE.sRGBEncoding;r.toneMapping=THREE.ACESFilmicToneMapping;r.setClearColor(0x000000,0);
+  const sc=new THREE.Scene();sc.environment=criarEnv(r);sc.add(new THREE.HemisphereLight(0xffffff,0x444444,.6));
+  const l=new THREE.DirectionalLight(0xffffff,2.2);l.position.set(-3,6,6);sc.add(l);const l2=new THREE.DirectionalLight(0xffffff,.8);l2.position.set(5,3,-4);sc.add(l2);
+  FOTO.r=r;FOTO.cena=sc;FOTO.cam=new THREE.PerspectiveCamera(28,320/150,.1,60);return true;}catch(e){FOTO.falhou=true;return false;}
+}
+function chaveFoto(c,cor){const d=dadosCarro(c.id);return c.id+'|'+cor+'|'+(d.turbo>0)+'|'+(d.pneus>0)+'|'+JSON.stringify(d.vis||{});}
+function pintar(cv,img){try{const r=window.devicePixelRatio||1;cv.width=(cv.clientWidth||150)*r;cv.height=70*r;const x=cv.getContext('2d');x.clearRect(0,0,cv.width,cv.height);
+ const k=Math.min(cv.width/img.width,cv.height/img.height);const w=img.width*k,h=img.height*k;x.drawImage(img,(cv.width-w)/2,(cv.height-h)/2,w,h);}catch(e){}}
+function tirarFoto(c,cor){
+ const d0=dadosCarro(c.id),u=Object.assign({},d0,{cor});const g=criarCarro3D(c,u,cor),d=g.d;
+ g.inner.position.set(-d.L/2,-(g.reb||0),0);g.root.rotation.y=-.5;
+ const sombra=new THREE.Mesh(new THREE.CircleGeometry(1,32),new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.35,depthWrite:false}));
+ sombra.rotation.x=-Math.PI/2;sombra.scale.set(d.L*.55,g.W*.75,1);sombra.position.y=.005;
+ FOTO.cena.add(g.root);FOTO.cena.add(sombra);
+ const dist=Math.max(3.9,d.L*1.1);FOTO.cam.position.set(.3,1.1,dist);FOTO.cam.lookAt(0,.6,0);
+ FOTO.r.render(FOTO.cena,FOTO.cam);const url=FOTO.r.domElement.toDataURL('image/png');
+ FOTO.cena.remove(g.root);FOTO.cena.remove(sombra);
+ g.root.traverse(o=>{if(o.isMesh){o.geometry&&o.geometry.dispose();(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>m&&m.dispose&&m.dispose());}});
+ return url;
+}
+function processarFila(){
+ if(FOTO.rodando)return;FOTO.rodando=true;
+ const passo=()=>{const k=FOTO.fila.shift();if(!k){FOTO.rodando=false;return;}
+  const [c,cor]=FOTO.espera[k].dados;let url=null;try{url=tirarFoto(c,cor);}catch(e){console.log('foto',e);}
+  if(url){const img=new Image();img.onload=()=>{FOTO.cache[k]=img;(FOTO.espera[k].cvs||[]).forEach(cv=>{if(cv.isConnected)pintar(cv,img);});delete FOTO.espera[k];};img.src=url;}
+  else delete FOTO.espera[k];
+  setTimeout(passo,30);};
+ setTimeout(passo,30);
+}
+const _miniatura=miniatura;
+window.miniatura=function(cv,c,cor){
+ _miniatura(cv,c,cor); // desenho rápido enquanto a foto 3D fica pronta
+ try{if(!fotoInit())return;const k=chaveFoto(c,cor);
+  if(FOTO.cache[k]){pintar(cv,FOTO.cache[k]);return;}
+  if(!FOTO.espera[k]){FOTO.espera[k]={dados:[c,cor],cvs:[]};FOTO.fila.push(k);}
+  FOTO.espera[k].cvs.push(cv);processarFila();}catch(e){}
+};
 // ================== MAPA ==================
 function bandeiraBR(c,w,h){c.fillStyle='#009c3b';c.fillRect(0,0,w,h);c.fillStyle='#ffdf00';c.beginPath();c.moveTo(w*.08,h/2);c.lineTo(w/2,h*.1);c.lineTo(w*.92,h/2);c.lineTo(w/2,h*.9);c.closePath();c.fill();
  c.fillStyle='#002776';c.beginPath();c.arc(w/2,h/2,h*.25,0,7);c.fill();c.strokeStyle='#fff';c.lineWidth=h*.035;c.beginPath();c.arc(w/2,h*.78,h*.4,-2.1,-1.05);c.stroke();}
