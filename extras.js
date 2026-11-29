@@ -1,7 +1,7 @@
 // ================== EXTRAS v1.2: progresso, app, laterais, mapa ==================
 (function(){
 'use strict';
-const VERSAO='3.4';
+const VERSAO='3.5';
 const URL_APP_NOVO='https://celobuss-ctrl.github.io/arrancada-brasil/';
 const URL_JOGO=location.hostname.endsWith('github.io')?location.href.split('#')[0]:'https://claude.ai/artifact/8bkCQKBSMYVbUBwdF1BkDs';
 
@@ -830,6 +830,10 @@ window.minhaPresenca=function(extra){if(!NET.sala)return;const u=dadosCarro(S.se
 const MODELOS={
  p407:{arquivo:'modelos/p407.glb',autor:'KOElkastasbers',fonte:'https://sketchfab.com/3d-models/peugeot-407-a558be03c05a4c6c95e950438f9ec401',licenca:'Sketchfab Standard',
   frente:'+z',pintura:/paint|body/i,rodas:/jante|pneu|Exterieur02/i},
+ mustang:{arquivo:'modelos/mustang.glb',autor:'Nieve5677',fonte:'https://sketchfab.com/3d-models/ford-mustang-rtr-edd472ef15114fdaa27e92f055c826f7',licenca:'CC BY 4.0',
+  frente:'+z',pintura:/^object_18$/,rodas:/^$/},
+ z4:{arquivo:'modelos/z4.glb',autor:'OUTPISTON',fonte:'https://sketchfab.com/3d-models/2011-bmw-z4-sdrive35is-3113f72643e84c75bbe07c14a507a957',licenca:'CC BY-NC-SA 4.0',
+  frente:'+z',pintura:/^body$/,rodas:/tire|rim|wheel|material/i},
 };
 const GLB={},GLBp={},GLB_FALHOU={};
 function carregarLoader(){if(THREE.GLTFLoader)return Promise.resolve();return carregarScript('GLTFLoader.js');}
@@ -848,10 +852,12 @@ function carroGLB(c,u,cor){
   const nv=ms.map(m=>{if(m&&M.pintura.test(m.name||'')){if(!pint.has(m)){const k=m.clone();k.color=corL(cor);k.metalness=Math.max(k.metalness||0,.45);k.roughness=Math.min(k.roughness==null?1:k.roughness,.32);if(k.map)k.map=null;k.normalMap=null;k.roughnessMap=null;k.metalnessMap=null;k.clearcoat=1;k.clearcoatRoughness=.05;k.needsUpdate=true;pint.set(m,k);}return pint.get(m);}return m;});
   o.material=Array.isArray(o.material)?nv:nv[0];});
  const h=new THREE.Group();h.add(cena);h.rotation.y=M.frente==='+z'?Math.PI/2:(M.frente==='-z'?-Math.PI/2:(M.frente==='-x'?Math.PI:0));inner.add(h);
- inner.updateMatrixWorld(true);const bb=new THREE.Box3().setFromObject(h);h.position.x-=bb.min.x;h.position.y-=bb.min.y;h.position.z-=(bb.min.z+bb.max.z)/2;
+ inner.updateMatrixWorld(true);let bb=new THREE.Box3().setFromObject(h);const comp=bb.max.x-bb.min.x;
+ if(comp>0&&Math.abs(comp-d.L)/d.L>.06){h.scale.setScalar(d.L/comp);inner.updateMatrixWorld(true);bb=new THREE.Box3().setFromObject(h);}
+ h.position.x-=bb.min.x;h.position.y-=bb.min.y;h.position.z-=(bb.min.z+bb.max.z)/2;
  inner.updateMatrixWorld(true);
  // rodas: junta as peças de cada roda num eixo para girarem na corrida
- const grupos={},malhas=[];cena.traverse(o=>{if(o.isMesh){const ms=Array.isArray(o.material)?o.material:[o.material];if(ms.some(m=>m&&M.rodas.test(m.name||'')))malhas.push(o);}});
+ const grupos={},malhas=[];if(M.rodas.source!=='^$')cena.traverse(o=>{if(o.isMesh){const ms=Array.isArray(o.material)?o.material:[o.material];if(ms.some(m=>m&&M.rodas.test(m.name||'')))malhas.push(o);}});
  const Lr=new THREE.Box3().setFromObject(h).max.x;
  malhas.forEach(o=>{const c3=new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3());const k=(c3.x>Lr/2?'f':'t')+(c3.z>0?'e':'d');(grupos[k]=grupos[k]||[]).push([o,c3]);});
  const rodas=[];
@@ -866,6 +872,10 @@ function carroGLB(c,u,cor){
  LARG.p407=1.81;FORMA.p407=cp(FORMA.p408);if(typeof MOTOR!=='undefined')MOTOR.p407=cp(MOTOR.p408);
  LAT.p407=cp(LAT.p408);FACE.p407=cp(FACE.p408);
  if(!CARROS.some(c=>c.id==='p407'))CARROS.push({id:'p407',nome:'Peugeot 407 ⭐ 3D real',ano:2008,cv:143,kg:1420,vmax:210,tipo:'sedan',cor:'#9aa4ad',red:6200});
+ DES.z4=cp(DES.supra);Object.assign(DES.z4,{L:4.24,eixos:[.9,3.39],r:.315,cint:.82});LARG.z4=1.79;FORMA.z4=cp(FORMA.supra);
+ if(typeof MOTOR!=='undefined')MOTOR.z4={cil:6,idle:850,grave:.8,turbo:1,esportivo:1};LAT.z4=cp(LAT.supra);FACE.z4=cp(FACE.supra);
+ if(!CARROS.some(c=>c.id==='z4'))CARROS.push({id:'z4',nome:'BMW Z4 35is ⭐ 3D real',ano:2011,cv:340,kg:1525,vmax:250,tipo:'coupe',cor:'#f57c00',red:7000});
+ const mu=CARROS.find(c=>c.id==='mustang');if(mu&&!/3D real/.test(mu.nome))mu.nome='Mustang RTR ⭐ 3D real';
  setTimeout(()=>{if(NO_CLAUDE)return;for(const id in MODELOS)carregarGLB(id);},2500);
 }catch(e){console.log('p407',e);}})();
 // crédito do autor do modelo na Garagem
