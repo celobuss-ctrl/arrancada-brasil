@@ -1,7 +1,7 @@
 // ================== EXTRAS v1.2: progresso, app, laterais, mapa ==================
 (function(){
 'use strict';
-const VERSAO='2.5';
+const VERSAO='2.6';
 const URL_APP_NOVO='https://celobuss-ctrl.github.io/arrancada-brasil/';
 const URL_JOGO=location.hostname.endsWith('github.io')?location.href.split('#')[0]:'https://claude.ai/artifact/8bkCQKBSMYVbUBwdF1BkDs';
 
@@ -840,6 +840,7 @@ window.atualizar3D=function(C,dt){_atualizar3D(C,dt);
 let roomP2=null;
 function obterRoom2(){
  if(roomP2)return roomP2;
+ if(window.parent===window&&!(window.claude&&window.claude.use))return Promise.resolve(null);
  roomP2=new Promise(res=>{let n=0;const falhou=()=>{roomP2=null;res(null);};
   const tentar=()=>{if(window.claude&&typeof window.claude.use==='function'){
     Promise.race([window.claude.use('room'),new Promise(r=>setTimeout(()=>r(null),10000))]).then(r=>{if(r)res(r);else falhou();},falhou);}
@@ -909,16 +910,36 @@ function diag(rs,pr,ms){const t=(r)=>r.sala?'✅':'❌ '+(NOME_ERRO[r.erro]||r.e
  return `<br><small style="opacity:.75">Claude: ${t(rs)} · Direta: ${t(pr)}`+(ms?` · Servidor: ${t(ms)}`:'')+`</small>`;}
 const MSG_LOGIN='🔑 Para correr online, use o app novo: <b>celobuss-ctrl.github.io/arrancada-brasil</b> (não precisa de login). Ou faça login no Claude.<br><small>Toque em <b>Entrar</b> lá em cima, faça login e abra o jogo de novo. Precisa fazer isso <b>nos dois celulares</b> (pode ser a mesma conta).</small>';
 const MSG_FALHA='😕 Não deu para conectar.<br><small>Confira se os dois celulares têm internet e se os dois abriram <b>celobuss-ctrl.github.io/arrancada-brasil</b> na versão mais nova.</small>';
+
+function combinarDin(){const salas=[],hs=[];let pres={};
+ const peers=()=>{const out=[];let eu=false;for(const s of salas){let ps=[];try{ps=s.peers()||[];}catch(e){}
+   for(const p of ps){if(p.sameTab){if(eu)continue;eu=true;}out.push(p);}}return out;};
+ const ligar=(rec,s)=>{try{rec.uns.push(s.onPeers(ch=>rec.h({peers:peers(),joined:(ch.joined||[]).filter(p=>!p.sameTab),left:ch.left||[],updated:ch.updated||[]}),rec.err));}catch(e){}};
+ return{name:'combo',peers,salas,
+  presence:p=>{pres=Object.assign({},pres,p);for(const k in p)if(p[k]===null)delete pres[k];
+   return Promise.all(salas.map(s=>Promise.resolve().then(()=>s.presence(p)).catch(()=>{})));},
+  onPeers:(h,err)=>{const rec={h,err,uns:[]};hs.push(rec);salas.forEach(s=>ligar(rec,s));
+   return()=>{rec.uns.forEach(u=>{try{u&&u();}catch(e){}});const i=hs.indexOf(rec);if(i>=0)hs.splice(i,1);};},
+  leave:()=>Promise.all(salas.map(s=>Promise.resolve().then(()=>s.leave()).catch(()=>{}))),
+  add:s=>{salas.push(s);if(Object.keys(pres).length)Promise.resolve().then(()=>s.presence(pres)).catch(()=>{});hs.forEach(rec=>ligar(rec,s));},
+  emit:async()=>{},on:()=>()=>{}};}
 window.criarSala=async function(){
- guardarApelido();msgNet('Conectando... (pode levar até 15 segundos)');
- const largar=s=>{try{s.leave();}catch(e){}};
- for(let i=0;i<4;i++){const c=String(1000+Math.floor(Math.random()*9000));
-  const [rs,pr,ms]=await Promise.all([comTempo(tentarRoom(c),11000,largar),comTempo(tentarPeer(c,true),12000,largar),comTempo(tentarMqtt(c),15000,largar)]);
-  if(pr.erro==='unavailable-id'){[rs,ms].forEach(r=>r.sala&&largar(r.sala));continue;}
-  const salas=[rs.sala,pr.sala,ms.sala].filter(Boolean);
-  if(salas.length){await entrar(c,true,combinar(salas));
-   msgNet('🟢 Corrida aberta. Esperando o outro celular...'+diag(rs,pr,ms));return;}
-  msgNet(MSG_FALHA+diag(rs,pr,ms));return;}
+ guardarApelido();msgNet('Conectando...');
+ for(let tent=0;tent<4;tent++){const c=String(1000+Math.floor(Math.random()*9000));
+  const combo=combinarDin(),res={rs:{erro:'...'},pr:{erro:'...'},ms:{erro:'...'}};let entrou=false,acabou=false;
+  await new Promise(done=>{let pend=3;
+   const chegou=(k,r)=>{res[k]=r;
+    if(r.sala){if(acabou&&!entrou){try{r.sala.leave();}catch(e){}}
+     else{combo.add(r.sala);
+      if(!entrou){entrou=true;entrar(c,true,combo).then(()=>msgNet('🟢 Corrida aberta. Esperando o outro celular...'+diag(res.rs,res.pr,res.ms)));done();}
+      else if(NET.sala===combo)msgNet('🟢 Corrida aberta. Esperando o outro celular...'+diag(res.rs,res.pr,res.ms));}}
+    if(--pend===0)done();};
+   tentarRoom(c).then(r=>chegou('rs',r));tentarPeer(c,true).then(r=>chegou('pr',r));tentarMqtt(c).then(r=>chegou('ms',r));
+   setTimeout(done,16000);});
+  acabou=true;
+  if(entrou)return;
+  if(res.pr.erro==='unavailable-id')continue;
+  msgNet(MSG_FALHA+diag(res.rs,res.pr,res.ms));return;}
  msgNet(MSG_FALHA);
 };
 window.entrarSala=async function(){
@@ -968,7 +989,7 @@ function desenharLobby(){
 }
 async function convidar(id,btn){
  btn.disabled=true;btn.textContent='Abrindo...';
- if(!NET.sala||!NET.host){await window.criarSala();}
+ if(!NET.sala||!NET.host){msgNet('Abrindo a corrida para o convite...');await window.criarSala();}
  if(!NET.sala){btn.disabled=false;btn.textContent='Convidar';return;}
  presencaLobby({convite:{para:id,codigo:NET.codigo,t:Date.now(),de:apelido()}});
  msgNet('📨 Convite enviado! Esperando a pessoa aceitar...');
@@ -987,6 +1008,15 @@ const _renderOnline=renderOnline;
 window.renderOnline=function(box){_renderOnline(box);
  const d=document.createElement('div');d.className='carreira';d.innerHTML='<b>👥 Jogadores online</b><div id="listaOnline" style="margin-top:8px"></div>';
  const ref=box.querySelector('#netMsg');box.insertBefore(d,ref||null);desenharLobby();entrarLobby();};
+
+// desafio: além do bot, correr contra quem está online
+const _renderModo=renderModo;
+window.renderModo=function(){_renderModo();try{if(modoAtual!=='bot')return;const box=document.getElementById('conteudoModo');
+ const d=document.createElement('div');d.className='carreira';const n=jogadoresOnline().filter(p=>!p.presence.ocupado).length;
+ d.innerHTML='<b style="font-size:18px">🌐 Desafiar jogador online</b><br><small></small><br><br><button class="btn" style="background:#6a1b9a;box-shadow:0 5px 0 #3d0f5a">👥 VER QUEM ESTÁ ONLINE</button>';
+ d.querySelector('small').textContent=NO_CLAUDE?'Disponível no app novo (celobuss-ctrl.github.io/arrancada-brasil)':(n?n+' jogador(es) online agora':'Veja quem está online e mande um convite');
+ d.querySelector('button').onclick=()=>abrirModo('online');box.insertBefore(d,box.children[1]||null);entrarLobby();}catch(e){}};
+window.ArrancadaNet.lobby=LOBBY;
 setTimeout(entrarLobby,1500);
 
 obterRoom2();
