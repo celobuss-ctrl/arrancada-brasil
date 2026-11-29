@@ -850,7 +850,7 @@ function dividirRoda(o,Lr){const g=o.geometry,p=g.attributes.position,idx=g.inde
  for(let t=0;t<nt;t++){let cx=0,cz=0;const v=[];for(let j=0;j<3;j++){const a=idx?idx[t*3+j]:t*3+j;v.push(a);w.set(p.getX(a)/k,p.getY(a)/k,p.getZ(a)/k).applyMatrix4(m);cx+=w.x;cz+=w.z;}
   const key=(cx/3>Lr/2?'f':'t')+(cz/3>0?'e':'d');(q[key]=q[key]||[]).push(v[0],v[1],v[2]);const B=bx[key]=bx[key]||new THREE.Box3();for(const a of v)B.expandByPoint(w.set(p.getX(a)/k,p.getY(a)/k,p.getZ(a)/k).applyMatrix4(m));}
  const out=[];for(const key in q){const ng=new THREE.BufferGeometry();for(const nm in g.attributes)ng.setAttribute(nm,g.attributes[nm]);ng.setIndex(new THREE.BufferAttribute(new Uint32Array(q[key]),1));
-  const nm=new THREE.Mesh(ng,o.material);nm.castShadow=true;nm.position.copy(o.position);nm.quaternion.copy(o.quaternion);nm.scale.copy(o.scale);o.parent.add(nm);nm.updateMatrixWorld(true);nm.userData.c3=bx[key].getCenter(new THREE.Vector3());out.push(nm);}
+  const nm=new THREE.Mesh(ng,o.material);nm.castShadow=true;nm.position.copy(o.position);nm.quaternion.copy(o.quaternion);nm.scale.copy(o.scale);o.parent.add(nm);nm.updateMatrixWorld(true);nm.userData.c3=bx[key].getCenter(new THREE.Vector3());nm.userData.alt=bx[key].max.y-bx[key].min.y;out.push(nm);}
  o.parent.remove(o);return out;}
 function carroGLB(c,u,cor){
  const M=MODELOS[c.id],d=DES[c.id],root=new THREE.Group(),inner=new THREE.Group();root.add(inner);
@@ -889,8 +889,12 @@ function carroGLB(c,u,cor){
    if(M.dividir&&b.max.y<Hc*.62&&(M.dividir===true||M.dividir.test(mn)))dividirRoda(o,Lr).forEach(n=>malhas.push(n));});}
  malhas.forEach(o=>{const c3=o.userData.c3||new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3());const k=(c3.x>Lr/2?'f':'t')+(c3.z>0?'e':'d');(grupos[k]=grupos[k]||[]).push([o,c3]);});
  const rodas=[];
- for(const k in grupos){const arr=grupos[k],cen=new THREE.Vector3();arr.forEach(a=>cen.add(a[1]));cen.multiplyScalar(1/arr.length);
-  const piv=new THREE.Group();piv.position.copy(cen);inner.add(piv);piv.updateMatrixWorld(true);arr.forEach(a=>piv.attach(a[0]));rodas.push(piv);}
+ // o eixo de cada roda é o centro do pneu (a peça mais alta do grupo); peças fora do centro (pinça de freio etc.) ficam paradas no carro
+ const altura=o=>{if(o.userData.alt)return o.userData.alt;const b=o.userData.bb||new THREE.Box3().setFromObject(o);return b.max.y-b.min.y;};
+ for(const k in grupos){const arr=grupos[k];let ref=arr[0];arr.forEach(a=>{if(altura(a[0])>altura(ref[0]))ref=a;});
+  const cen=ref[1].clone(),R=Math.max(.15,altura(ref[0])/2);
+  const piv=new THREE.Group();piv.position.copy(cen);inner.add(piv);piv.updateMatrixWorld(true);
+  arr.forEach(a=>{if(Math.hypot(a[1].x-cen.x,a[1].y-cen.y)<R*.22)piv.attach(a[0]);});rodas.push(piv);}
  const chama=new THREE.Group();chama.visible=false;inner.add(chama);
  return{root,inner,rodas,chama,d,W:LARG[c.id]||1.8,reb:0,glb:true};
 }
@@ -931,7 +935,7 @@ function carroGLB(c,u,cor){
  mod('p3008','p3008','-x',/^0__0__mirror$/,/^(10__10__UniqueID_70|0__0__mirror)$/);
  mod('geely','geely','+z',/^BODY$/,/^(EXT_tyre|DISC|BlackRF)$/);MODELOS.geely.dividir=/^(EXT_tyre|DISC)$/;
  mod('audiq8','audiq8','+z',/^M_EXT_CARP$/,/^$/);Object.assign(MODELOS.audiq8,{nos:/^Tyre(1|[3-9])_/,dividir:true});
- mod('c63','c63','+z',/^body$/,/^(tire_mat5|brakes_amg|brakes3|black_m)$/);
+ mod('c63','c63','+z',/^body$/,/^(tire_mat5|black_m)$/);
  setTimeout(()=>{if(NO_CLAUDE)return;if(MODELOS[S.sel])carregarGLB(S.sel);},2500);
 }catch(e){console.log('p407',e);}})();
 // crédito do autor do modelo na Garagem
