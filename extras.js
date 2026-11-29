@@ -1,7 +1,7 @@
 // ================== EXTRAS v1.2: progresso, app, laterais, mapa ==================
 (function(){
 'use strict';
-const VERSAO='3.3';
+const VERSAO='3.4';
 const URL_APP_NOVO='https://celobuss-ctrl.github.io/arrancada-brasil/';
 const URL_JOGO=location.hostname.endsWith('github.io')?location.href.split('#')[0]:'https://claude.ai/artifact/8bkCQKBSMYVbUBwdF1BkDs';
 
@@ -825,8 +825,58 @@ window.minhaPresenca=function(extra){if(!NET.sala)return;const u=dadosCarro(S.se
   // nitro: bots bons usam fora da patinada e depois da 1ª marcha
   p.nitroOn=p.st.nitro>0&&p.nitroRest>0&&p.g>=1&&p.troca<=0&&p.patinou<=0&&Math.random()<p.hab+.05;};
 }catch(e){console.log('bots',e);}})();
+
+// ================== CARROS COM MODELO 3D REAL (feito por artistas, baixado do Sketchfab) ==================
+const MODELOS={
+ p407:{arquivo:'modelos/p407.glb',autor:'KOElkastasbers',fonte:'https://sketchfab.com/3d-models/peugeot-407-a558be03c05a4c6c95e950438f9ec401',licenca:'Sketchfab Standard',
+  frente:'+z',pintura:/paint|body/i,rodas:/jante|pneu|Exterieur02/i},
+};
+const GLB={},GLBp={};
+function carregarLoader(){if(THREE.GLTFLoader)return Promise.resolve();return carregarScript('GLTFLoader.js');}
+function carregarGLB(id){
+ if(GLBp[id])return GLBp[id];const M=MODELOS[id];
+ GLBp[id]=carregarLoader().then(()=>new Promise((res,rej)=>new THREE.GLTFLoader().load(M.arquivo,g=>{GLB[id]=g.scene;res(g.scene);},undefined,rej)))
+  .then(sc=>{try{for(const k in FOTO.cache)if(k.startsWith(id+'|'))delete FOTO.cache[k];if(document.getElementById('garagem').classList.contains('ativa')){GAR.chave='';renderGaragem();}}catch(e){}return sc;})
+  .catch(e=>{console.log('modelo 3D',id,e);GLBp[id]=null;});
+ return GLBp[id];
+}
+function carroGLB(c,u,cor){
+ const M=MODELOS[c.id],d=DES[c.id],root=new THREE.Group(),inner=new THREE.Group();root.add(inner);
+ const cena=GLB[c.id].clone(true),pint=new Map();
+ cena.traverse(o=>{if(!o.isMesh)return;o.castShadow=true;o.receiveShadow=true;
+  const ms=Array.isArray(o.material)?o.material:[o.material];
+  const nv=ms.map(m=>{if(m&&M.pintura.test(m.name||'')){if(!pint.has(m)){const k=m.clone();k.color=corL(cor);k.metalness=Math.max(k.metalness||0,.45);k.roughness=Math.min(k.roughness==null?1:k.roughness,.32);if(k.map)k.map=null;k.normalMap=null;k.roughnessMap=null;k.metalnessMap=null;k.clearcoat=1;k.clearcoatRoughness=.05;k.needsUpdate=true;pint.set(m,k);}return pint.get(m);}return m;});
+  o.material=Array.isArray(o.material)?nv:nv[0];});
+ const h=new THREE.Group();h.add(cena);h.rotation.y=M.frente==='+z'?Math.PI/2:(M.frente==='-z'?-Math.PI/2:(M.frente==='-x'?Math.PI:0));inner.add(h);
+ inner.updateMatrixWorld(true);const bb=new THREE.Box3().setFromObject(h);h.position.x-=bb.min.x;h.position.y-=bb.min.y;h.position.z-=(bb.min.z+bb.max.z)/2;
+ inner.updateMatrixWorld(true);
+ // rodas: junta as peças de cada roda num eixo para girarem na corrida
+ const grupos={},malhas=[];cena.traverse(o=>{if(o.isMesh){const ms=Array.isArray(o.material)?o.material:[o.material];if(ms.some(m=>m&&M.rodas.test(m.name||'')))malhas.push(o);}});
+ const Lr=new THREE.Box3().setFromObject(h).max.x;
+ malhas.forEach(o=>{const c3=new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3());const k=(c3.x>Lr/2?'f':'t')+(c3.z>0?'e':'d');(grupos[k]=grupos[k]||[]).push([o,c3]);});
+ const rodas=[];
+ for(const k in grupos){const arr=grupos[k],cen=new THREE.Vector3();arr.forEach(a=>cen.add(a[1]));cen.multiplyScalar(1/arr.length);
+  const piv=new THREE.Group();piv.position.copy(cen);inner.add(piv);piv.updateMatrixWorld(true);arr.forEach(a=>piv.attach(a[0]));rodas.push(piv);}
+ const chama=new THREE.Group();chama.visible=false;inner.add(chama);
+ return{root,inner,rodas,chama,d,W:LARG[c.id]||1.8,reb:0,glb:true};
+}
+(function(){try{
+ const cp=o=>JSON.parse(JSON.stringify(o));
+ DES.p407=cp(DES.p408);Object.assign(DES.p407,{L:4.59,eixos:[.88,3.6],r:.31,cint:1.05});
+ LARG.p407=1.81;FORMA.p407=cp(FORMA.p408);if(typeof MOTOR!=='undefined')MOTOR.p407=cp(MOTOR.p408);
+ LAT.p407=cp(LAT.p408);FACE.p407=cp(FACE.p408);
+ if(!CARROS.some(c=>c.id==='p407'))CARROS.push({id:'p407',nome:'Peugeot 407 ⭐ 3D real',ano:2008,cv:143,kg:1420,vmax:210,tipo:'sedan',cor:'#9aa4ad',red:6200});
+ setTimeout(()=>{for(const id in MODELOS)carregarGLB(id);},2500);
+}catch(e){console.log('p407',e);}})();
+// crédito do autor do modelo na Garagem
+const _renderGaragemX=renderGaragem;
+window.renderGaragem=function(){_renderGaragemX();try{const M=MODELOS[S.sel];const f=document.getElementById('ficha');if(!f)return;
+ let cr=document.getElementById('creditoModelo');if(!M){if(cr)cr.remove();return;}
+ if(!cr){cr=document.createElement('div');cr.id='creditoModelo';cr.style.cssText='grid-column:1/-1;font-size:11px;opacity:.7;text-align:center';f.parentNode.insertBefore(cr,f.nextSibling);}
+ cr.textContent='Modelo 3D: '+M.autor+' (Sketchfab) · Licença: '+M.licenca+(GLB[S.sel]?'':' · carregando...');}catch(e){}};
 const _criarCarro3D=criarCarro3D;
-window.criarCarro3D=function(c,u,cor){const g=_criarCarro3D(c,u,cor);try{lateral(g,c,cor);}catch(e){console.log('lateral',e);}try{faces(g,c,cor);}catch(e){console.log('faces',e);}return g;};
+window.criarCarro3D=function(c,u,cor){if(MODELOS[c.id]){if(GLB[c.id]){try{return carroGLB(c,u,cor);}catch(e){console.log('glb',e);}}else carregarGLB(c.id);}
+ const g=_criarCarro3D(c,u,cor);try{lateral(g,c,cor);}catch(e){console.log('lateral',e);}try{faces(g,c,cor);}catch(e){console.log('faces',e);}return g;};
 
 // lateral no desenho 2D (miniaturas da garagem e pista 2D)
 const _desenharCarro=desenharCarro;
