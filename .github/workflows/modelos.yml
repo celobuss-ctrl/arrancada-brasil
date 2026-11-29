@@ -1,0 +1,36 @@
+name: Preparar modelos 3D
+on:
+  workflow_dispatch:
+  push:
+    paths: ['modelos/fila.txt']
+permissions:
+  contents: write
+jobs:
+  preparar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '20'}
+      - name: Instalar ferramentas
+        run: |
+          pip install gdown
+          cd ferramentas && npm init -y >/dev/null && npm i @gltf-transform/core @gltf-transform/functions @gltf-transform/extensions meshoptimizer sharp
+      - name: Baixar e deixar leve
+        run: |
+          mkdir -p tmp modelos/prontos
+          while read -r id nome; do
+            [ -z "$id" ] && continue
+            echo "== $nome ($id)"
+            rm -rf tmp/* && gdown --quiet "$id" -O "tmp/arquivo" || { echo "falhou download $nome"; continue; }
+            if file tmp/arquivo | grep -qi zip; then (cd tmp && unzip -oq arquivo); fi
+            ent=$(find tmp -iname '*.glb' -o -iname '*.gltf' | grep -v arquivo | head -1); [ -z "$ent" ] && ent=tmp/arquivo
+            [ "$ent" = "tmp/arquivo" ] && mv tmp/arquivo tmp/modelo.glb && ent=tmp/modelo.glb
+            node ferramentas/leve.mjs "$ent" "modelos/prontos/$nome.glb" | tee -a modelos/prontos/info.jsonl || echo "falhou $nome"
+            node ferramentas/partes.mjs "modelos/prontos/$nome.glb" > "modelos/prontos/$nome.partes.txt" 2>&1 || true
+          done < modelos/fila.txt
+          ls -la modelos/prontos
+      - name: Salvar no repositório
+        run: |
+          git config user.name "github-actions" && git config user.email "actions@github.com"
+          git add modelos/prontos && git commit -m "Modelos 3D preparados" && git push || echo "nada novo"
