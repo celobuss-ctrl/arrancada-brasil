@@ -34,3 +34,8 @@ prune: Removed types... Node (570)
 prune: Removed types... Primitive (3), Accessor (9)
 prune: Removed types... Accessor (492)
 {"arquivo":"modelos/prontos/c63.glb","triangulos_antes":1939934,"interior_removido":19,"triangulos_depois":335836,"asset":{"generator":"glTF-Transform v4.5.1","version":"2.0","extras":{"author":"Nieve5677 (https://sketchfab.com/niev)","license":"CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)","source":"https://sketchfab.com/3d-models/mercedes-c63-amg-46a18bee4fc4471e9838154299874ab8","title":"Mercedes C63 AMG"}}}
+prune: Removed types... Mesh (4), Node (14), TextureInfo (5), Material (1), Accessor (185)
+prune: Removed types... Node (496)
+prune: Removed types... Primitive (12), Accessor (38)
+prune: Removed types... Accessor (398)
+{"arquivo":"modelos/prontos/jaguar.glb","triangulos_antes":1315461,"interior_removido":4,"triangulos_depois":113506,"asset":{"generator":"glTF-Transform v4.5.1","version":"2.0","extras":{"author":"Nieve5677 (https://sketchfab.com/niev)","license":"CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)","source":"https://sketchfab.com/3d-models/jaguar-f-pace-svr-28a9d78913d6492ca1248aabf8059154","title":"Jaguar F-Pace SVR"}}}
