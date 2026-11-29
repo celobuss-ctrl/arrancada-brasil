@@ -856,8 +856,24 @@ function carroGLB(c,u,cor){
  if(comp>0&&Math.abs(comp-d.L)/d.L>.06){h.scale.setScalar(d.L/comp);inner.updateMatrixWorld(true);bb=new THREE.Box3().setFromObject(h);}
  h.position.x-=bb.min.x;h.position.y-=bb.min.y;h.position.z-=(bb.min.z+bb.max.z)/2;
  inner.updateMatrixWorld(true);
+ if(M.tudo){ // modelo sem materiais separados: pinta por região (carroceria, vidros, pneus, aros)
+  const Hb=new THREE.Box3().setFromObject(h),H=Hb.max.y,Lr0=Hb.max.x,inv=new THREE.Matrix4().copy(inner.matrixWorld).invert();
+  const cP=corL(cor),cV=new THREE.Color(0x080a0e),cPn=new THREE.Color(0x121212),cA=new THREE.Color(0xb9bec4);
+  const mat=new THREE.MeshPhysicalMaterial({vertexColors:true,metalness:.45,roughness:.32,clearcoat:1,clearcoatRoughness:.1});
+  const ms=[];cena.traverse(o=>{if(o.isMesh)ms.push(o);});
+  const info=ms.map(o=>{const bb=new THREE.Box3().setFromObject(o).applyMatrix4(inv),sz=bb.getSize(new THREE.Vector3());return{bb,sz,cen:bb.getCenter(new THREE.Vector3()),roda:sz.x<d.r*3.2&&bb.max.y<H*.6&&sz.z<.6};});
+  const RC=info.filter(f=>f.roda);const Rw=Math.max(.2,...RC.map(f=>f.sz.y/2));
+  ms.forEach((o,j)=>{const f=info[j],g=o.geometry.clone(),p=g.attributes.position,n=p.count,cols=new Float32Array(n*3);
+   const mm=new THREE.Matrix4().multiplyMatrices(inv,o.matrixWorld),w=new THREE.Vector3();
+   const k=p.normalized?({Int8Array:127,Uint8Array:255,Int16Array:32767,Uint16Array:65535}[p.array.constructor.name]||1):1;
+   for(let i=0;i<n;i++){w.set(p.getX(i)/k,p.getY(i)/k,p.getZ(i)/k).applyMatrix4(mm);let c=null;
+    for(const r of RC){const dd=Math.hypot(w.x-r.cen.x,w.y-r.cen.y);if(dd<Rw*1.01&&Math.abs(w.z-r.cen.z)<r.sz.z/2+.03){c=dd>Rw*.7?cPn:cA;break;}}
+    if(!c)c=(w.y>H*.64&&w.y<H*.95&&w.x>Lr0*.27&&w.x<Lr0*.68)?cV:cP;
+    cols[i*3]=c.r;cols[i*3+1]=c.g;cols[i*3+2]=c.b;}
+   g.setAttribute('color',new THREE.BufferAttribute(cols,3));o.geometry=g;o.material=mat;if(f.roda)o.userData.roda=1;});
+ }
  // rodas: junta as peças de cada roda num eixo para girarem na corrida
- const grupos={},malhas=[];if(M.rodas.source!=='^$')cena.traverse(o=>{if(o.isMesh){const ms=Array.isArray(o.material)?o.material:[o.material];if(ms.some(m=>m&&M.rodas.test(m.name||''))){const sz=new THREE.Box3().setFromObject(o).getSize(new THREE.Vector3());if(Math.max(sz.x,sz.y)<d.r*3.2&&sz.z<.6)malhas.push(o);}}});
+ const grupos={},malhas=[];if(M.rodas.source!=='^$')cena.traverse(o=>{if(o.isMesh){const ms=Array.isArray(o.material)?o.material:[o.material];if(M.tudo?o.userData.roda:ms.some(m=>m&&M.rodas.test(m.name||''))){const sz=new THREE.Box3().setFromObject(o).getSize(new THREE.Vector3());if(Math.max(sz.x,sz.y)<d.r*3.2&&sz.z<.6)malhas.push(o);}}});
  const Lr=new THREE.Box3().setFromObject(h).max.x;
  malhas.forEach(o=>{const c3=new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3());const k=(c3.x>Lr/2?'f':'t')+(c3.z>0?'e':'d');(grupos[k]=grupos[k]||[]).push([o,c3]);});
  const rodas=[];
@@ -892,6 +908,8 @@ function carroGLB(c,u,cor){
  novo('geely','p408',{L:4.78,eixos:[.95,3.7],r:.34},1.89,{cil:2,idle:1400,grave:2.4},{nome:'Geely Galaxy L6 ⭐ 3D real',ano:2024,cv:287,kg:1750,vmax:235,tipo:'sedan',cor:'#5d0f0f',red:6000});
  novo('audiq8','p408',{L:4.92,eixos:[.98,3.91],r:.38},1.94,{cil:2,idle:1400,grave:2.4},{nome:'Audi Q8 e-tron ⭐ 3D real',ano:2023,cv:408,kg:2600,vmax:200,tipo:'hatch',cor:'#b71c1c',red:6000});
  novo('c63','p408',{L:4.69,eixos:[.9,3.74],r:.34},1.84,{cil:8,idle:750,grave:.6,turbo:1,esportivo:1},{nome:'Mercedes C63 AMG ⭐ 3D real',ano:2016,cv:510,kg:1725,vmax:290,tipo:'sedan',cor:'#b0b6bc',red:7000});
+ novo('challenger','charger',{L:5.02,eixos:[1.1,4.05],r:.36},1.92,{cil:8,idle:700,grave:.55},{nome:'Dodge Challenger SRT ⭐ 3D real',ano:2015,cv:485,kg:1890,vmax:290,tipo:'coupe',cor:'#ff6f00',red:6400});
+ mod('challenger','challenger','-x',/^$/,/x/);MODELOS.challenger.tudo=1;
  mod('golfvision','golfvision','+z',/^(paint_colour|body_livery_metal_damage)$/,/^(tyre_generic|wheel_paint_damage_chrome)$/);
  mod('jetta','jetta','+z',/^CarPaint$/,/^tire$/);
  mod('p3008','p3008','-x',/^0__0__mirror$/,/^$/);
