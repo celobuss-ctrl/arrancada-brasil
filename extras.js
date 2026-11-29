@@ -1,7 +1,7 @@
 // ================== EXTRAS v1.2: progresso, app, laterais, mapa ==================
 (function(){
 'use strict';
-const VERSAO='2.6';
+const VERSAO='2.7';
 const URL_APP_NOVO='https://celobuss-ctrl.github.io/arrancada-brasil/';
 const URL_JOGO=location.hostname.endsWith('github.io')?location.href.split('#')[0]:'https://claude.ai/artifact/8bkCQKBSMYVbUBwdF1BkDs';
 
@@ -1007,7 +1007,11 @@ function verConvites(ps){
 const _renderOnline=renderOnline;
 window.renderOnline=function(box){_renderOnline(box);
  const d=document.createElement('div');d.className='carreira';d.innerHTML='<b>👥 Jogadores online</b><div id="listaOnline" style="margin-top:8px"></div>';
- const ref=box.querySelector('#netMsg');box.insertBefore(d,ref||null);desenharLobby();entrarLobby();};
+ const ref=box.querySelector('#netMsg');box.insertBefore(d,ref||null);desenharLobby();entrarLobby();
+ if(NO_CLAUDE&&!NET.sala){const av=document.createElement('div');av.className='carreira';av.style.cssText='border:3px solid #ffd23f;background:#3a3420';
+  av.innerHTML='<b style="font-size:18px">⚠️ O online funciona no app novo</b><br><small>Aqui pelo Claude não dá para correr com outra pessoa. Abra no <b>Chrome</b>:</small><br><b style="color:#ffd23f">celobuss-ctrl.github.io/arrancada-brasil</b><br><br><button class="btn amarelo peq">📋 Copiar o link do app novo</button><div class="ok" style="margin-top:6px"></div><textarea readonly style="position:absolute;left:-9999px"></textarea>';
+  const ta=av.querySelector('textarea'),ms=av.querySelector('.ok');ta.value=URL_APP_NOVO;
+  av.querySelector('button').onclick=()=>copiar(URL_APP_NOVO,ta,ms,'Link copiado! Cole no Chrome.');box.insertBefore(av,box.firstChild);}};
 
 // desafio: além do bot, correr contra quem está online
 const _renderModo=renderModo;
