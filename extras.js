@@ -1,7 +1,7 @@
 // ================== EXTRAS v1.2: progresso, app, laterais, mapa ==================
 (function(){
 'use strict';
-const VERSAO='4.0';
+const VERSAO='4.1';
 const URL_APP_NOVO='https://celobuss-ctrl.github.io/arrancada-brasil/';
 const URL_JOGO=location.hostname.endsWith('github.io')?location.href.split('#')[0]:'https://claude.ai/artifact/8bkCQKBSMYVbUBwdF1BkDs';
 
@@ -894,7 +894,7 @@ function carroGLB(c,u,cor){
  for(const k in grupos){const arr=grupos[k];let ref=arr[0];arr.forEach(a=>{if(altura(a[0])>altura(ref[0]))ref=a;});
   const cen=ref[1].clone(),R=Math.max(.15,altura(ref[0])/2);
   const piv=new THREE.Group();piv.position.copy(cen);inner.add(piv);piv.updateMatrixWorld(true);
-  arr.forEach(a=>{if(Math.hypot(a[1].x-cen.x,a[1].y-cen.y)<R*.22)piv.attach(a[0]);});rodas.push(piv);}
+  arr.forEach(a=>{if(Math.hypot(a[1].x-cen.x,a[1].y-cen.y)<R*.5)piv.attach(a[0]);});rodas.push(piv);}
  const chama=new THREE.Group();chama.visible=false;inner.add(chama);
  return{root,inner,rodas,chama,d,W:LARG[c.id]||1.8,reb:0,glb:true};
 }
@@ -1174,7 +1174,7 @@ function esticarPista(S3){if(DIST<=450)return;const fim=DIST+300,esc=(fim+100)/6
 const _atualizar3D=atualizar3D;
 window.atualizar3D=function(C,dt){_atualizar3D(C,dt);
  // rodas: em alta velocidade a roda dá quase uma volta por quadro e parece parada (efeito estroboscópico); limita o giro visível por quadro
- try{for(const p of C.pilotos){const g=p.g3d;if(!g||!g.rodas||!g.rodas.length)continue;const dg=p.giro-(g._gAnt==null?p.giro:g._gAnt);g._gAnt=p.giro;g._ang=(g._ang||0)+Math.sign(dg)*Math.min(Math.abs(dg),.42);for(const w of g.rodas)w.rotation.z=-g._ang;}}catch(e){}
+ try{for(const p of C.pilotos){const g=p.g3d;if(!g||!g.rodas||!g.rodas.length)continue;const dg=p.giro-(g._gAnt==null?p.giro:g._gAnt);g._gAnt=p.giro;g._ang=(g._ang||0)+Math.sign(dg)*Math.min(Math.abs(dg),.24);for(const w of g.rodas)w.rotation.z=-g._ang;}}catch(e){}
  try{if(G3D.torcida2){const tv=C.t-C.tVerde;const anima=(tv>0&&tv<6)||C.acabou?1:(C.fase==='pre'?.25:0);if(anima||G3D.torcida2.animando){posicionarTorcida(G3D.torcida2,C.t,anima,false);G3D.torcida2.animando=anima>0;}}}catch(e){}
  try{if(G3D.torcidasExtra&&G3D.torcidasExtra.length&&G3D.cena&&G3D.cena.userData.dist===DIST){const lider=Math.max(...C.pilotos.map(p=>p.x));
   G3D.torcidasExtra.forEach(T=>{const perto=lider>T.x0-250&&lider<T.x1+60,anima=perto||C.acabou?1:0;if(anima||T.animando){posicionarTorcida(T,C.t,anima,false);T.animando=anima>0;}});}}catch(e){}
@@ -1448,7 +1448,7 @@ obterRoom2();
  // ---- perfil de som de cada motor ----
  const TIPO={seal:'ele',dolphin:'ele',audiq8:'ele',geely:'ele',
   maverick:'v8x',camaro:'v8x',charger:'v8x',mustang:'v8x',challenger:'v8x',gto:'v8x',c63:'v8x',jaguar:'v8x',ferrari:'v8f'};
- const tipoDe=id=>{if(TIPO[id])return TIPO[id];const M=MOTOR[id]||{};if(M.cil===3)return 'c3';if(M.cil===5)return 'c5';if(M.boxer)return 'box';if(M.cil===6)return 'c6';return 'c4';};
+ const tipoDe=id=>{if(TIPO[id])return TIPO[id];if(/^drag/.test(id))return 'v8x';const M=MOTOR[id]||{};if(M.cil===3)return 'c3';if(M.cil===5)return 'c5';if(M.boxer)return 'box';if(M.cil===6)return 'c6';return 'c4';};
  window.tipoMotor=tipoDe;
  const NOME_T={ele:'Elétrico',v8x:'V8',v8f:'V8 esportivo',c3:'3 cilindros',c5:'5 cilindros',box:'Boxer',c6:'6 cilindros',c4:'4 cilindros'};
  const descMotor=id=>{const c=CARROS.find(x=>x.id===id),M=MOTOR[id]||{},t=tipoDe(id);
@@ -1500,18 +1500,18 @@ obterRoom2();
  const _statsE=stats;window.stats=function(c,u){const st=_statsE(c,u);try{if(eEle(c,u))st.nitro=0;}catch(e){}return st;};
  const _novoE=novoPiloto;window.novoPiloto=function(c,u,nome,bot,hab){const p=_novoE(c,u,nome,bot,hab);try{if(eEle(c,u)){p.ele=1;p.nitroRest=0;p.g=RAZOES.length-1;}}catch(e){}return p;};
  const _passo=passo;
- window.passo=function(p,dt,t){if(!p.ele||!p.largou||p.fim!==null)return _passo(p,dt,t);
+ window.passo=function(p,dt,t){if(!(p.ele||p.unico)||!p.largou||p.fim!==null)return _passo(p,dt,t);
   const st=p.st,vb=st.vtop*.5;p.g=RAZOES.length-1;p.troca=0;let F=0;
   let P=st.pw*st.eff*Math.min(1,Math.max(p.v,2)/vb)*(p.v>st.vtop*.97?.2:1);if(p.bonus>0){P*=1.08;p.bonus-=dt;}
-  const fT=st.grip*st.m*9.81*.6,fM=P/Math.max(p.v,2);if(fM>fT){F=fT;p.patinou=.1;}else F=fM;
+  const fT=st.grip*st.m*9.81*.6,fM=P/Math.max(p.v,2);if(fM>fT){F=fT;if(fM>fT*1.3)p.patinou=.1;}else F=fM;
   F-=st.k*p.v*p.v+.012*st.m*9.81;p.v=Math.max(0,p.v+F/st.m*dt);p.x+=p.v*dt;
   p.rpm+=(Math.min(1,.15+p.v/st.vtop)-p.rpm)*Math.min(1,dt*10);
   p.giro+=p.v*dt/DES[p.c.id].r;if(p.patinou>0)p.patinou-=dt;p.vmaxAtingida=Math.max(p.vmaxAtingida,p.v);
   if(p.x>=DIST){p.fim=t-corrida.tVerde;}};
- const _trocar=trocar;window.trocar=function(p){if(p&&p.ele)return;return _trocar.apply(this,arguments);};
- const _acao=acaoMarcha;window.acaoMarcha=function(p,bm){const r=_acao.apply(this,arguments);try{if(p.ele&&p.largou&&bm){bm.innerHTML='⚡';bm.style.opacity=.6;}}catch(e){}return r;};
+ const _trocar=trocar;window.trocar=function(p){if(p&&(p.ele||p.unico))return;return _trocar.apply(this,arguments);};
+ const _acao=acaoMarcha;window.acaoMarcha=function(p,bm){const r=_acao.apply(this,arguments);try{if((p.ele||p.unico)&&p.largou&&bm){bm.innerHTML=p.ele?'⚡':'🔥';bm.style.opacity=.6;}}catch(e){}return r;};
  const _iniE=iniciar;window.iniciar=function(pil){const r=_iniE.apply(this,arguments);
-  try{const ele=pil.filter(p=>!p.bot&&!p.remoto).map(p=>p.ele);setTimeout(()=>{const bn=document.querySelectorAll('.bNitro');
+  try{const ele=pil.filter(p=>!p.bot&&!p.remoto).map(p=>p.ele||p.unico);setTimeout(()=>{const bn=document.querySelectorAll('.bNitro');
    // um botão de nitro por jogador local, na mesma ordem
    bn.forEach((b,i)=>{if(ele.length===1?ele[0]:ele[i])b.style.display='none';});},60);}catch(e){}return r;};
  // ---- tela de troca de motor ----
@@ -1634,5 +1634,65 @@ obterRoom2();
   if(!b){b=document.createElement('div');b.id='escadaBox';b.className='up';ups.parentNode.insertBefore(b,ups);}
   b.innerHTML=`<div class="ico">🪜</div><div class="info"><b>Escada no teto</b><br><small style="opacity:.7">O clássico Uno com escada</small></div><button class="btn peq ${u.semEscada?'':'amarelo'}" onclick="(function(){const u=dadosCarro('uno');u.semEscada=!u.semEscada;salvar();renderGaragem();})()">${u.semEscada?'Colocar':'Tirar'}</button>`;}catch(e){}};
 }catch(e){console.log('acessorios',e);}})();
+
+
+// ================== DRAGSTER ==================
+(function(){try{
+ const cp=o=>JSON.parse(JSON.stringify(o));
+ const base=DES.ferrari||DES[Object.keys(DES)[0]];
+ const def={dragtf:{L:7.6,eixos:[.25,7.3],r:.6,larg:1.45,car:{nome:'🚀 Dragster Top Fuel',ano:2024,cv:11000,kg:1050,vmax:530,tipo:'dragster',cor:'#d50000',red:8400}},
+            dragsc:{L:6.4,eixos:[.25,6.1],r:.48,larg:1.3,car:{nome:'🚀 Dragster Super Comp',ano:2022,cv:1200,kg:780,vmax:300,tipo:'dragster',cor:'#1565c0',red:7800}}};
+ for(const id in def){const D=def[id];DES[id]=cp(base);Object.assign(DES[id],{L:D.L,eixos:D.eixos,r:D.r});LARG[id]=D.larg;if(FORMA[base===DES.ferrari?'ferrari':''])FORMA[id]=cp(FORMA.ferrari);
+  MOTOR[id]={cil:8,idle:id==='dragtf'?1600:1000,grave:id==='dragtf'?.45:.55,turbo:id==='dragtf'?1:0,esportivo:1};
+  if(!CARROS.some(c=>c.id===id))CARROS.push(Object.assign({id,drag:1},D.car));}
+ const ehDrag=c=>!!(c&&(c.drag||(CARROS.find(x=>x.id===c.id)||{}).drag));window.ehDragster=ehDrag;
+ // física: aderência enorme, uma marcha só (embreagem), sem nitro (o combustível já é nitrometano)
+ const _st=stats;window.stats=function(c,u){const st=_st(c,u);try{if(ehDrag(c)){st.grip=(c.id==='dragtf'?7.2:2.6)+.1*((u&&u.pneus)|0);st.nitro=0;}}catch(e){}return st;};
+ const _np=novoPiloto;window.novoPiloto=function(c,u,nome,bot,hab){const p=_np(c,u,nome,bot,hab);try{if(ehDrag(c)){p.unico=1;p.nitroRest=0;p.g=RAZOES.length-1;}}catch(e){}return p;};
+ // corrida rápida: dragster corre contra dragster
+ const _cr=correrRapida;window.correrRapida=function(){const meu=carro(S.sel);if(!ehDrag(meu)){const bk=CARROS.slice();try{for(let i=CARROS.length-1;i>=0;i--)if(CARROS[i].drag)CARROS.splice(i,1);return _cr();}finally{CARROS.length=0;bk.forEach(x=>CARROS.push(x));}}
+  const bk=CARROS.slice();try{for(let i=CARROS.length-1;i>=0;i--)if(!CARROS[i].drag)CARROS.splice(i,1);return _cr();}finally{CARROS.length=0;bk.forEach(x=>CARROS.push(x));}};
+ // modelo 3D do dragster
+ function carroDragster(c,u,cor){const d=DES[c.id],L=d.L,tf=c.id==='dragtf',root=new THREE.Group(),inner=new THREE.Group();root.add(inner);
+  const M=(col,o)=>new THREE.MeshStandardMaterial(Object.assign({color:col,roughness:.4,metalness:.3},o||{}));
+  const tinta=new THREE.MeshPhysicalMaterial({color:corL(cor||c.cor),metalness:.5,roughness:.25,clearcoat:1,clearcoatRoughness:.05});
+  const preto=M(0x111111,{roughness:.8}),cromo=M(0xdfe3e8,{metalness:.95,roughness:.15}),alu=M(0xaab0b8,{metalness:.8,roughness:.3}),borr=M(0x1b1b1b,{roughness:.95,metalness:0});
+  const add=(geo,mat,x,y,z,o)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);if(o&&o.rx)m.rotation.x=o.rx;if(o&&o.ry)m.rotation.y=o.ry;if(o&&o.rz)m.rotation.z=o.rz;m.castShadow=true;(o&&o.pai||inner).add(m);return m;};
+  const B=(w,h,dd)=>new THREE.BoxGeometry(w,h,dd),C=(r1,r2,h,n)=>new THREE.CylinderGeometry(r1,r2,h,n||16);
+  const rT=d.r,rF=tf?.23:.21,xT=d.eixos[0]+.0,xF=d.eixos[1];
+  // chassi (tubos) e bico fino
+  for(const s of [-1,1]){const t=add(C(.025,.025,xF-xT+.2,6),alu,(xF+xT)/2,.32,s*.14,{rz:Math.PI/2});}
+  const nariz=new THREE.CylinderGeometry(.06,.24,xF-1.4,10);nariz.rotateZ(Math.PI/2);nariz.scale(1,.75,1);add(nariz,tinta,(xF+1.4)/2+.25,.42,0,{});
+  add(new THREE.ConeGeometry(.06,.5,10).rotateZ(-Math.PI/2),tinta,xF+.55,.42,0);
+  // cockpit e santantônio
+  add(B(1.1,.32,.62),tinta,1.25,.5,0);add(B(.5,.08,.5),preto,1.3,.67,0);
+  for(const s of [-1,1])add(C(.025,.025,.75,6),cromo,1.0,.95,s*.22,{rz:.35});add(C(.025,.025,.45,6),cromo,.88,1.28,0,{rx:Math.PI/2});
+  add(new THREE.SphereGeometry(.16,12,10),M(0xffffff,{roughness:.5}),1.12,1.0,0);add(B(.06,.1,.26),preto,1.25,1.0,0);
+  // motor V8 com blower (compressor) em cima e escapes (zoomies)
+  add(B(.7,.42,.5),M(0x2b2b2b,{metalness:.7}),2.05,.62,0);
+  if(tf){add(B(.55,.22,.3),cromo,2.05,.95,0);add(B(.3,.32,.32),alu,2.05,1.2,0);add(B(.06,.2,.34),preto,2.25,1.35,0);}
+  else{add(C(.12,.14,.25,12),alu,2.05,.95,0);}
+  const chama=new THREE.Group();chama.visible=false;inner.add(chama);
+  for(const s of [-1,1])for(let i=0;i<4;i++){const x=1.8+i*.16;add(C(.04,.045,.32,8),cromo,x,.86,s*.36,{rz:-.75,rx:s*-.35});
+   const f=new THREE.Mesh(new THREE.ConeGeometry(.07,.8,8),new THREE.MeshBasicMaterial({color:i%2?0xff9800:0x64b5f6,transparent:true,opacity:.85,blending:THREE.AdditiveBlending,depthWrite:false}));
+   f.position.set(x-.28,1.2,s*.5);f.rotation.z=.75;f.rotation.x=s*.35;chama.add(f);}
+  // asa traseira grande e asa dianteira
+  const yA=tf?2.35:1.6,xA=tf?-.55:-.35;add(B(.95,.06,1.55),tinta,xA,yA,0,{rz:.32});for(const s of [-1,1]){add(B(1.05,.55,.04),tinta,xA,yA-.05,s*.78);add(C(.03,.03,yA-.6,6),preto,xA+.35,(yA+.55)/2,s*.3);}
+  add(B(.32,.04,1.05),tinta,xF+.15,.36,0,{rz:-.1});for(const s of [-1,1])add(B(.34,.16,.03),tinta,xF+.15,.38,s*.52);
+  // número/adesivo lateral
+  // rodas: slick traseiro largo e rodinhas dianteiras finas de bicicleta
+  const rodas=[];const roda=(x,r,lg,z)=>{const g=new THREE.Group();g.position.set(x,r,z);inner.add(g);
+   add(C(r,r,lg,28).rotateX(Math.PI/2),borr,0,0,0,{pai:g});add(C(r*.62,r*.62,lg+.01,24).rotateX(Math.PI/2),cromo,0,0,0,{pai:g});
+   for(let i=0;i<(r>.4?8:12);i++){const a=i/(r>.4?8:12)*Math.PI*2;const sp=add(B(r*.06,r*1.15,.02),alu,0,0,(z>0?1:-1)*(lg/2+.012),{pai:g});sp.rotation.z=a;}
+   rodas.push(g);};
+  for(const s of [-1,1]){roda(xT,rT,tf?.46:.38,s*(LARG[c.id]/2-.22));roda(xF,rF,.08,s*.42);}
+  for(const s of [-1,1])add(B(.06,.06,.84),alu,xF,rF,0);add(B(.08,.08,1.05),alu,xT,rT,0);
+  root.traverse(o=>{if(o.isMesh&&o.parent!==chama)o.castShadow=true;});
+  return{root,inner,rodas,chama,d,W:LARG[c.id],reb:0,glb:true};}
+ const _cc=criarCarro3D;window.criarCarro3D=function(c,u,cor){if(ehDrag(c)){const g=carroDragster(c,u||{},cor);try{window.acessoriosCarro&&acessoriosCarro(g,c,Object.assign({},u||{},{antiwheelie:1,paraquedas:1,semEscada:1}));}catch(e){}return g;}return _cc(c,u,cor);};
+ // chama nos escapes enquanto acelera forte; paraquedas sempre
+ const _pas=passo;window.passo=function(p,dt,t){_pas(p,dt,t);try{if(p.unico){if(p.largou&&p.fim===null&&!p.queimou&&p.v<p.st.vtop*.85)p.chama=.12;
+   if(p.fim!==null&&p.v>0){p.tPara=(p.tPara||0)+dt;if(p.tPara>.35&&!((p.u.paraquedas|0)>0))p.v=Math.max(0,p.v-(2.5+p.v*.09)*dt);}}}catch(e){}};
+}catch(e){console.log('dragster',e);}})();
 
 })();
