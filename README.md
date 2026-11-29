@@ -23,3 +23,4 @@ Arquivos: `index.html` (jogo) e `extras.js` (progresso, app, detalhes dos carros
 - **Mercedes C63 AMG** — modelo de [Nieve5677](https://sketchfab.com/niev), [Sketchfab](https://sketchfab.com/3d-models/mercedes-c63-amg-46a18bee4fc4471e9838154299874ab8), licença [CC BY 4.0](http://creativecommons.org/licenses/by/4.0/). Simplificado para rodar no celular.
 - O Peugeot 408 do jogo usa o modelo do Peugeot 407 acima.
 - **Dodge Challenger** — modelo de [Nieve5677](https://sketchfab.com/niev), [Sketchfab](https://sketchfab.com/3d-models/dodge-challenger-b6301413b11040dc9e48a05482d08007), licença [CC BY 4.0](http://creativecommons.org/licenses/by/4.0/). Simplificado; cores aplicadas pelo jogo.
+- **1965 Pontiac GTO** — modelo de [Ddiaz Design](https://sketchfab.com/ddiaz-design), [Sketchfab](https://sketchfab.com/3d-models/1965-pontiac-gto-b70ebfcb415146c7b8442ea2877af7ad), licença [CC BY-NC-SA 4.0](http://creativecommons.org/licenses/by-nc-sa/4.0/) (uso não comercial).

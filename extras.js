@@ -894,8 +894,8 @@ function carroGLB(c,u,cor){
  const mu=CARROS.find(c=>c.id==='mustang');if(mu&&!/3D real/.test(mu.nome))mu.nome='Mustang RTR ⭐ 3D real';
 
  // lote de modelos reais do Drive
- const AUT={p307real:['tonielpro520','CC BY 4.0'],challenger:['Nieve5677','CC BY 4.0'],golfvision:['Ddiaz Design','CC BY-NC-SA 4.0'],jetta:['Ddiaz Design','CC BY-NC-SA 4.0'],p3008:['Nieve5677','CC BY 4.0'],geely:['GARAGISTA','CC BY 4.0'],audiq8:['Ddiaz Design','CC BY-NC-SA 4.0'],c63:['Nieve5677','CC BY 4.0']};
- const FONTE={p307real:'https://sketchfab.com/3d-models/2008-peugeot-307-eb357098ec05483986262ad8eb8ab0cc',golfvision:'https://sketchfab.com/3d-models/2013-volkswagen-golf-design-vision-gti-25d253cad0114b6ca6b7a2e6b5115277',jetta:'https://sketchfab.com/3d-models/2025-volkswagen-jetta-gli-3708a8c3ccd84b7299ab294b33ec3f22',p3008:'https://sketchfab.com/3d-models/peugeot-3008-03bb3202bcfc4a1bae4e2ecb421f8c90',geely:'https://sketchfab.com/3d-models/geely-galaxy-l6-7731597ac29542e2883a91094264d584',audiq8:'https://sketchfab.com/3d-models/2023-audi-q8-55-e-tron-quattro-ab703bb63618462e9adca41f1bc01540',c63:'https://sketchfab.com/3d-models/mercedes-c63-amg-46a18bee4fc4471e9838154299874ab8'};
+ const AUT={p307real:['tonielpro520','CC BY 4.0'],challenger:['Nieve5677','CC BY 4.0'],golfvision:['Ddiaz Design','CC BY-NC-SA 4.0'],jetta:['Ddiaz Design','CC BY-NC-SA 4.0'],p3008:['Nieve5677','CC BY 4.0'],geely:['GARAGISTA','CC BY 4.0'],audiq8:['Ddiaz Design','CC BY-NC-SA 4.0'],c63:['Nieve5677','CC BY 4.0'],gto:['Ddiaz Design','CC BY-NC-SA 4.0']};
+ const FONTE={p307real:'https://sketchfab.com/3d-models/2008-peugeot-307-eb357098ec05483986262ad8eb8ab0cc',golfvision:'https://sketchfab.com/3d-models/2013-volkswagen-golf-design-vision-gti-25d253cad0114b6ca6b7a2e6b5115277',jetta:'https://sketchfab.com/3d-models/2025-volkswagen-jetta-gli-3708a8c3ccd84b7299ab294b33ec3f22',p3008:'https://sketchfab.com/3d-models/peugeot-3008-03bb3202bcfc4a1bae4e2ecb421f8c90',geely:'https://sketchfab.com/3d-models/geely-galaxy-l6-7731597ac29542e2883a91094264d584',audiq8:'https://sketchfab.com/3d-models/2023-audi-q8-55-e-tron-quattro-ab703bb63618462e9adca41f1bc01540',c63:'https://sketchfab.com/3d-models/mercedes-c63-amg-46a18bee4fc4471e9838154299874ab8',gto:'https://sketchfab.com/3d-models/1965-pontiac-gto-b70ebfcb415146c7b8442ea2877af7ad'};
  const mod=(id,arq,frente,pintura,rodas)=>{MODELOS[id]={arquivo:'modelos/'+arq+'.glb',autor:AUT[arq][0],fonte:FONTE[arq],licenca:AUT[arq][1],frente,pintura,rodas};};
  MODELOS.p408=Object.assign({},MODELOS.p407);
  mod('p307','p307real','+z',/^Carro_Pintura$/,/^Carro_(Roda|Roda_1|Pneu|Freio|Freio_Disco)$/);
@@ -910,6 +910,8 @@ function carroGLB(c,u,cor){
  novo('c63','p408',{L:4.69,eixos:[.9,3.74],r:.34},1.84,{cil:8,idle:750,grave:.6,turbo:1,esportivo:1},{nome:'Mercedes C63 AMG ⭐ 3D real',ano:2016,cv:510,kg:1725,vmax:290,tipo:'sedan',cor:'#b0b6bc',red:7000});
  novo('challenger','charger',{L:5.02,eixos:[1.1,4.05],r:.36},1.92,{cil:8,idle:700,grave:.55},{nome:'Dodge Challenger SRT ⭐ 3D real',ano:2015,cv:485,kg:1890,vmax:290,tipo:'coupe',cor:'#ff6f00',red:6400});
  mod('challenger','challenger','-x',/^$/,/x/);MODELOS.challenger.tudo=1;
+ novo('gto','charger',{L:5.16,eixos:[1.02,3.97],r:.36},1.87,{cil:8,idle:650,grave:.5},{nome:'Pontiac GTO 1965 ⭐ 3D real',ano:1965,cv:360,kg:1600,vmax:200,tipo:'coupe',cor:'#0d2a5c',red:5200});
+ mod('gto','gto','+z',/^CarPaint$/,/^$/);
  mod('golfvision','golfvision','+z',/^(paint_colour|body_livery_metal_damage)$/,/^(tyre_generic|wheel_paint_damage_chrome)$/);
  mod('jetta','jetta','+z',/^CarPaint$/,/^tire$/);
  mod('p3008','p3008','-x',/^0__0__mirror$/,/^$/);
