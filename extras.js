@@ -1137,6 +1137,8 @@ const _criarCena=criarCena;
 window.criarCena=function(r){const S3=_criarCena(r);try{melhorarMapa(S3);}catch(e){console.log('mapa',e);}return S3;};
 const _atualizar3D=atualizar3D;
 window.atualizar3D=function(C,dt){_atualizar3D(C,dt);
+ // rodas: em alta velocidade a roda dá quase uma volta por quadro e parece parada (efeito estroboscópico); limita o giro visível por quadro
+ try{for(const p of C.pilotos){const g=p.g3d;if(!g||!g.rodas||!g.rodas.length)continue;const dg=p.giro-(g._gAnt==null?p.giro:g._gAnt);g._gAnt=p.giro;g._ang=(g._ang||0)+Math.sign(dg)*Math.min(Math.abs(dg),.42);for(const w of g.rodas)w.rotation.z=-g._ang;}}catch(e){}
  try{if(G3D.torcida2){const tv=C.t-C.tVerde;const anima=(tv>0&&tv<6)||C.acabou?1:(C.fase==='pre'?.25:0);if(anima||G3D.torcida2.animando){posicionarTorcida(G3D.torcida2,C.t,anima,false);G3D.torcida2.animando=anima>0;}}}catch(e){}
  try{if(G3D.bandeiras)G3D.bandeiras.forEach((f,i)=>{f.rotation.y=Math.sin(C.t*2.6+i*.9)*.35;});
   const agora=performance.now();if(G3D.placar&&agora-G3D.placar.ult>150){G3D.placar.ult=agora;desenharPlacar(C);}}catch(e){}};
