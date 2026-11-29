@@ -1,7 +1,7 @@
 // ================== EXTRAS v1.2: progresso, app, laterais, mapa ==================
 (function(){
 'use strict';
-const VERSAO='3.0';
+const VERSAO='3.1';
 const URL_APP_NOVO='https://celobuss-ctrl.github.io/arrancada-brasil/';
 const URL_JOGO=location.hostname.endsWith('github.io')?location.href.split('#')[0]:'https://claude.ai/artifact/8bkCQKBSMYVbUBwdF1BkDs';
 
@@ -620,6 +620,34 @@ function faces(g,c,cor){
  FACE.unoturbo={f:[['par',.76,.12,.5,.97,'farol'],['meio',.76,.11,.5,0,'grade'],['par',.4,.05,.5,.68,'farol'],['meio',.4,.08,.45,0,'grade']],
   t:[['par',.77,.32,.72,.98,'lant'],['meio',.47,.06,.7,0,'preto']]};
 }catch(e){console.log('ajustes',e);}})();
+
+// ================== GERAL NOS FORMATOS: hatches com traseira inclinada (não perua) ==================
+(function(){try{
+ DES.onix.body=[[.05,.3],[0,.62],[.03,.98],[.18,1.28],[.45,1.44],[1.25,1.47],[1.7,1.44],[1.9,1.38],[2.85,.98],[3.6,.9],[4.05,.8],[4.15,.6],[4.16,.42],[4.1,.28]];
+ DES.onix.vidros[0]=[[.38,1.06],[.48,1.36],[.65,1.42],[.85,1.43],[.85,1.06]];
+ DES.fiesta.body=[[.05,.3],[0,.6],[.03,.97],[.2,1.3],[.48,1.46],[1.15,1.48],[1.6,1.44],[1.8,1.38],[2.8,.98],[3.45,.9],[3.9,.78],[3.97,.55],[3.92,.3]];
+ DES.fiesta.vidros[0]=[[.38,1.08],[.48,1.36],[.66,1.43],[.85,1.43],[.85,1.08]];
+ DES.ka.body=[[.04,.3],[0,.6],[.03,1.0],[.18,1.33],[.45,1.5],[1.2,1.52],[1.65,1.48],[1.85,1.42],[2.75,1.0],[3.45,.92],[3.83,.8],[3.89,.55],[3.84,.3]];
+ DES.ka.vidros[0]=[[.35,1.1],[.45,1.4],[.62,1.46],[.85,1.47],[.85,1.1]];
+ DES.golf.body=[[.05,.3],[0,.6],[.02,.95],[.14,1.3],[.4,1.43],[1.1,1.45],[1.75,1.43],[1.95,1.36],[2.85,.98],[3.6,.9],[4.1,.82],[4.25,.62],[4.27,.42],[4.2,.28]];
+ DES.golf.vidros[0]=[[.32,1.04],[.42,1.33],[.58,1.4],[.9,1.4],[.9,1.04]];
+ DES.corsa.body=[[.04,.28],[0,.6],[.04,.95],[.22,1.25],[.5,1.37],[1.6,1.39],[1.8,1.33],[2.5,.95],[3.4,.84],[3.66,.7],[3.73,.48],[3.66,.28]];
+ DES.corsa.vidros[0]=[[.35,1.02],[.45,1.28],[.62,1.34],[1.0,1.35],[1.0,1.01]];
+ FACE.onix.t=[['par',.92,.12,.55,.98,'lant']];FACE.fiesta.t=[['par',.9,.26,.72,.98,'lant']];FACE.ka.t=[['par',.92,.26,.72,.98,'lant']];
+ FACE.corsa.t=[['par',.88,.22,.72,.98,'lant']];FACE.golf.t=[['par',.88,.12,.55,.98,'lant']];
+}catch(e){console.log('formatos',e);}})();
+
+// ================== MAIS PEÇAS (lote 3) ==================
+(function(){try{
+ [{id:'coletor',nome:'Coletor de escape 4x1',ico:'🧩',max:2,preco:420,desc:'+3% de potência por nível'},
+  {id:'filtro',nome:'Filtro de ar esportivo',ico:'🌬️',max:2,preco:250,desc:'+2% de potência por nível'},
+  {id:'bicos',nome:'Bicos injetores maiores',ico:'💧',max:2,preco:480,desc:'+3% de potência por nível'},
+  {id:'ecu',nome:'Remap da central (ECU)',ico:'🖥️',max:3,preco:600,desc:'+4% de potência por nível'},
+  {id:'garrafa',nome:'Garrafa de nitro maior',ico:'🧪',max:3,preco:550,desc:'+0,8 s de nitro por nível'},
+  {id:'aero',nome:'Kit aerodinâmico',ico:'🏎️',max:2,preco:520,desc:'Menos resistência do ar: mais velocidade final'},
+  {id:'antiwheelie',nome:'Barra anti-empinada',ico:'📏',max:2,preco:400,desc:'Segura a frente na largada: mais tração'}]
+  .forEach(p=>{if(!UPS.some(u=>u.id===p.id))UPS.push(p);});
+}catch(e){console.log('pecas3',e);}})();
 // ================== MAIS PEÇAS ==================
 (function(){try{
  [{id:'injecao',nome:'Injeção programável',ico:'💻',max:3,preco:500,desc:'+6% de potência por nível'},
@@ -650,13 +678,45 @@ const _stats=stats;
 window.stats=function(c,u){const st=_stats(c,u);const g=k=>(u&&u[k])|0;
  const f=(1+.06*g('injecao'))*(1+(g('turbo')>0?.05*g('intercooler'):0))*(1+.04*g('escapamento'))
   *(1+.05*g('cabecote'))*(1+.04*g('comando'))*(1+.05*g('pistoes'))*(1+(g('turbo')>0?.08*g('turbina'):0))*(1+.04*g('combustivel'));
- st.pw*=f;st.vtop=Math.cbrt(st.pw*st.eff/st.k)*1.03;st.cvReal=st.pw/735.5;
- st.grip+=.05*g('suspensao')+.03*g('embreagem')+.04*g('blocante');st.troca=Math.max(.12,st.troca-.03*g('embreagem'));
+ const f2=(1+.03*g('coletor'))*(1+.02*g('filtro'))*(1+.03*g('bicos'))*(1+.04*g('ecu'));
+ st.pw*=f*f2;st.k*=(1-.06*g('aero'));st.vtop=Math.cbrt(st.pw*st.eff/st.k)*1.03;st.cvReal=st.pw/735.5;
+ st.nitro+=st.nitro>0?.8*g('garrafa'):0;
+ st.grip+=.05*g('suspensao')+.03*g('embreagem')+.04*g('blocante')+.03*g('antiwheelie');st.troca=Math.max(.12,st.troca-.03*g('embreagem'));
  const pm=1-.02*g('rodasleves');st.m=(st.m-75)*pm+75;st.kg*=pm;return st;};
 const _dadosCarro=dadosCarro;
 window.dadosCarro=function(id){const x=_dadosCarro(id);UPS.forEach(u=>{if(!Number.isInteger(x[u.id]))x[u.id]=0;});return x;};
 window.minhaPresenca=function(extra){if(!NET.sala)return;const u=dadosCarro(S.sel),ups={};UPS.forEach(x=>{ups[x.id]=u[x.id]|0;});
  Promise.resolve(NET.sala.presence(Object.assign({nome:apelido(),carro:S.sel,cor:u.cor,ups,vis:u.vis,num:u.num,host:NET.host},extra||{}))).catch(()=>{});};
+
+// ================== BOTS MELHORES ==================
+(function(){try{
+ // bots também compram as peças novas, conforme o nível deles
+ const _upsBot=upsBot;
+ window.upsBot=function(nv){const u=_upsBot(nv);const n=Math.max(0,Math.min(5,nv|0));
+  UPS.forEach(x=>{if(u[x.id]===undefined)u[x.id]=Math.min(x.max,Math.round(n*x.max/5));});return u;};
+ // nível Profissional na corrida rápida
+ if(!DIFS.includes('Profissional'))DIFS.push('Profissional');
+ window.correrRapida=function(){
+  const me=stats(carro(S.sel),dadosCarro(S.sel));
+  const ops=CARROS.slice().sort((a,b)=>Math.abs(a.cv*1.1-me.cvReal)-Math.abs(b.cv*1.1-me.cvReal)).slice(0,3);
+  const c=ops[Math.floor(Math.random()*ops.length)];
+  const d=dadosCarro(S.sel),soma=UPS.reduce((a,x)=>a+(d[x.id]|0),0),tot=UPS.reduce((a,x)=>a+x.max,0);
+  const nv=Math.max(0,Math.min(5,Math.round(soma/tot*5)+[-1,0,1,1][dificuldade]));
+  const u=upsBot(nv);u.cor=CORES[Math.floor(Math.random()*CORES.length)];
+  const nomes=['Bot Turbinado','Bot Ligeirinho','Bot Pé-de-Chumbo','Bot Foguete','Bot Zé Ruela','Bot Relâmpago','Bot Nervoso'];
+  iniciar([novoPiloto(c,u,nomes[Math.floor(Math.random()*nomes.length)],true,[.45,.72,.9,.985][dificuldade]),novoPiloto(carro(S.sel),dadosCarro(S.sel),'Você',false)],{tipo:'rapida',premio:[150,250,400,700][dificuldade]||150});};
+ // largada e trocas mais precisas, nitro na hora certa
+ const _iniciar=iniciar;
+ window.iniciar=function(pilotos,info){_iniciar(pilotos,info);try{corrida.pilotos.forEach(p=>{if(!p.bot)return;const h=p.hab;
+  p.botReacao=.11+(1-h)*.32+Math.random()*(.04+(1-h)*.12);
+  p.botAlvo=()=>{const alvo=.9+h*.06,erro=(1-h)*.16;return Math.min(.99,alvo+(Math.random()-.5)*erro);};p.proxTroca=p.botAlvo();});}catch(e){}};
+ window.logicaBot=function(p,t){
+  if(!p.largou){if(corrida.fase==='verde'&&t-corrida.tVerde>=p.botReacao){p.largou=true;p.reacao=t-corrida.tVerde;if(p.reacao<.25)p.bonus=.8;}return;}
+  if(p.fim!==null){p.nitroOn=false;return;}
+  if(p.troca<=0&&p.g<4&&rf(p)>=p.proxTroca){trocar(p);p.proxTroca=p.botAlvo();p.msgT=0;}
+  // nitro: bots bons usam fora da patinada e depois da 1ª marcha
+  p.nitroOn=p.st.nitro>0&&p.nitroRest>0&&p.g>=1&&p.troca<=0&&p.patinou<=0&&Math.random()<p.hab+.05;};
+}catch(e){console.log('bots',e);}})();
 const _criarCarro3D=criarCarro3D;
 window.criarCarro3D=function(c,u,cor){const g=_criarCarro3D(c,u,cor);try{lateral(g,c,cor);}catch(e){console.log('lateral',e);}try{faces(g,c,cor);}catch(e){console.log('faces',e);}return g;};
 
