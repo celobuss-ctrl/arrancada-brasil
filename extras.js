@@ -1,7 +1,7 @@
 // ================== EXTRAS v1.2: progresso, app, laterais, mapa ==================
 (function(){
 'use strict';
-const VERSAO='3.5';
+const VERSAO='3.6';
 const URL_APP_NOVO='https://celobuss-ctrl.github.io/arrancada-brasil/';
 const URL_JOGO=location.hostname.endsWith('github.io')?location.href.split('#')[0]:'https://claude.ai/artifact/8bkCQKBSMYVbUBwdF1BkDs';
 
@@ -833,7 +833,7 @@ const MODELOS={
  mustang:{arquivo:'modelos/mustang.glb',autor:'Nieve5677',fonte:'https://sketchfab.com/3d-models/ford-mustang-rtr-edd472ef15114fdaa27e92f055c826f7',licenca:'CC BY 4.0',
   frente:'+z',pintura:/^object_18$/,rodas:/^$/},
  z4:{arquivo:'modelos/z4.glb',autor:'OUTPISTON',fonte:'https://sketchfab.com/3d-models/2011-bmw-z4-sdrive35is-3113f72643e84c75bbe07c14a507a957',licenca:'CC BY-NC-SA 4.0',
-  frente:'+z',pintura:/^body$/,rodas:/tire|rim|wheel|material/i},
+  frente:'+z',pintura:/^body$/,rodas:/^(tire|outer_rim|inner_rim|material_48)$/},
 };
 const GLB={},GLBp={},GLB_FALHOU={};
 function carregarLoader(){if(THREE.GLTFLoader)return Promise.resolve();return carregarScript('GLTFLoader.js');}
@@ -857,7 +857,7 @@ function carroGLB(c,u,cor){
  h.position.x-=bb.min.x;h.position.y-=bb.min.y;h.position.z-=(bb.min.z+bb.max.z)/2;
  inner.updateMatrixWorld(true);
  // rodas: junta as peças de cada roda num eixo para girarem na corrida
- const grupos={},malhas=[];if(M.rodas.source!=='^$')cena.traverse(o=>{if(o.isMesh){const ms=Array.isArray(o.material)?o.material:[o.material];if(ms.some(m=>m&&M.rodas.test(m.name||'')))malhas.push(o);}});
+ const grupos={},malhas=[];if(M.rodas.source!=='^$')cena.traverse(o=>{if(o.isMesh){const ms=Array.isArray(o.material)?o.material:[o.material];if(ms.some(m=>m&&M.rodas.test(m.name||''))){const sz=new THREE.Box3().setFromObject(o).getSize(new THREE.Vector3());if(Math.max(sz.x,sz.y)<d.r*3.2&&sz.z<.6)malhas.push(o);}}});
  const Lr=new THREE.Box3().setFromObject(h).max.x;
  malhas.forEach(o=>{const c3=new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3());const k=(c3.x>Lr/2?'f':'t')+(c3.z>0?'e':'d');(grupos[k]=grupos[k]||[]).push([o,c3]);});
  const rodas=[];
@@ -876,7 +876,29 @@ function carroGLB(c,u,cor){
  if(typeof MOTOR!=='undefined')MOTOR.z4={cil:6,idle:850,grave:.8,turbo:1,esportivo:1};LAT.z4=cp(LAT.supra);FACE.z4=cp(FACE.supra);
  if(!CARROS.some(c=>c.id==='z4'))CARROS.push({id:'z4',nome:'BMW Z4 35is ⭐ 3D real',ano:2011,cv:340,kg:1525,vmax:250,tipo:'coupe',cor:'#f57c00',red:7000});
  const mu=CARROS.find(c=>c.id==='mustang');if(mu&&!/3D real/.test(mu.nome))mu.nome='Mustang RTR ⭐ 3D real';
- setTimeout(()=>{if(NO_CLAUDE)return;for(const id in MODELOS)carregarGLB(id);},2500);
+
+ // lote de modelos reais do Drive
+ const AUT={p307real:['tonielpro520','CC BY 4.0'],challenger:['Nieve5677','CC BY 4.0'],golfvision:['Ddiaz Design','CC BY-NC-SA 4.0'],jetta:['Ddiaz Design','CC BY-NC-SA 4.0'],p3008:['Nieve5677','CC BY 4.0'],geely:['GARAGISTA','CC BY 4.0'],audiq8:['Ddiaz Design','CC BY-NC-SA 4.0'],c63:['Nieve5677','CC BY 4.0']};
+ const FONTE={p307real:'https://sketchfab.com/3d-models/2008-peugeot-307-eb357098ec05483986262ad8eb8ab0cc',golfvision:'https://sketchfab.com/3d-models/2013-volkswagen-golf-design-vision-gti-25d253cad0114b6ca6b7a2e6b5115277',jetta:'https://sketchfab.com/3d-models/2025-volkswagen-jetta-gli-3708a8c3ccd84b7299ab294b33ec3f22',p3008:'https://sketchfab.com/3d-models/peugeot-3008-03bb3202bcfc4a1bae4e2ecb421f8c90',geely:'https://sketchfab.com/3d-models/geely-galaxy-l6-7731597ac29542e2883a91094264d584',audiq8:'https://sketchfab.com/3d-models/2023-audi-q8-55-e-tron-quattro-ab703bb63618462e9adca41f1bc01540',c63:'https://sketchfab.com/3d-models/mercedes-c63-amg-46a18bee4fc4471e9838154299874ab8'};
+ const mod=(id,arq,frente,pintura,rodas)=>{MODELOS[id]={arquivo:'modelos/'+arq+'.glb',autor:AUT[arq][0],fonte:FONTE[arq],licenca:AUT[arq][1],frente,pintura,rodas};};
+ MODELOS.p408=Object.assign({},MODELOS.p407);
+ mod('p307','p307real','+z',/^Carro_Pintura$/,/^Carro_(Roda|Roda_1|Pneu|Freio|Freio_Disco)$/);
+ const novo=(id,base,dim,larg,mot,car)=>{DES[id]=cp(DES[base]);Object.assign(DES[id],dim);LARG[id]=larg;FORMA[id]=cp(FORMA[base]||{});
+  if(typeof MOTOR!=='undefined')MOTOR[id]=mot;if(LAT[base])LAT[id]=cp(LAT[base]);if(FACE[base])FACE[id]=cp(FACE[base]);
+  if(!CARROS.some(c=>c.id===id))CARROS.push(Object.assign({id},car));};
+ novo('golfvision','golfr',{L:4.3,eixos:[.82,3.45],r:.35},1.9,{cil:6,idle:900,grave:.7,turbo:1,esportivo:1},{nome:'Golf Design Vision GTI ⭐ 3D real',ano:2013,cv:503,kg:1420,vmax:300,tipo:'coupe',cor:'#c62828',red:7200});
+ novo('jetta','p408',{L:4.79,eixos:[.92,3.61],r:.32},1.8,{cil:4,idle:800,grave:1,turbo:1},{nome:'Jetta GLI 2025 ⭐ 3D real',ano:2025,cv:230,kg:1450,vmax:250,tipo:'sedan',cor:'#37474f',red:6500});
+ novo('p3008','p408',{L:4.45,eixos:[.9,3.58],r:.35},1.84,{cil:4,idle:800,grave:1.1,turbo:1},{nome:'Peugeot 3008 GT ⭐ 3D real',ano:2020,cv:180,kg:1430,vmax:220,tipo:'hatch',cor:'#455a64',red:6000});
+ novo('geely','p408',{L:4.78,eixos:[.95,3.7],r:.34},1.89,{cil:2,idle:1400,grave:2.4},{nome:'Geely Galaxy L6 ⭐ 3D real',ano:2024,cv:287,kg:1750,vmax:235,tipo:'sedan',cor:'#5d0f0f',red:6000});
+ novo('audiq8','p408',{L:4.92,eixos:[.98,3.91],r:.38},1.94,{cil:2,idle:1400,grave:2.4},{nome:'Audi Q8 e-tron ⭐ 3D real',ano:2023,cv:408,kg:2600,vmax:200,tipo:'hatch',cor:'#b71c1c',red:6000});
+ novo('c63','p408',{L:4.69,eixos:[.9,3.74],r:.34},1.84,{cil:8,idle:750,grave:.6,turbo:1,esportivo:1},{nome:'Mercedes C63 AMG ⭐ 3D real',ano:2016,cv:510,kg:1725,vmax:290,tipo:'sedan',cor:'#b0b6bc',red:7000});
+ mod('golfvision','golfvision','+z',/^(paint_colour|body_livery_metal_damage)$/,/^(tyre_generic|wheel_paint_damage_chrome)$/);
+ mod('jetta','jetta','+z',/^CarPaint$/,/^tire$/);
+ mod('p3008','p3008','-x',/^0__0__mirror$/,/^$/);
+ mod('geely','geely','+z',/^BODY$/,/^(EXT_tyre|DISC)$/);
+ mod('audiq8','audiq8','+z',/^M_EXT_CARP$/,/^(M_Tire_N|M_Alloy_Metal|M_Alloy_Silver|M_Alloy_Plast)$/);
+ mod('c63','c63','+z',/^body$/,/^(tire_mat5|brakes_amg|brakes3)$/);
+ setTimeout(()=>{if(NO_CLAUDE)return;if(MODELOS[S.sel])carregarGLB(S.sel);},2500);
 }catch(e){console.log('p407',e);}})();
 // crédito do autor do modelo na Garagem
 const _renderGaragemX=renderGaragem;
