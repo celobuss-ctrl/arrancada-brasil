@@ -1,7 +1,7 @@
 // ================== EXTRAS v1.2: progresso, app, laterais, mapa ==================
 (function(){
 'use strict';
-const VERSAO='3.1';
+const VERSAO='3.2';
 const URL_APP_NOVO='https://celobuss-ctrl.github.io/arrancada-brasil/';
 const URL_JOGO=location.hostname.endsWith('github.io')?location.href.split('#')[0]:'https://claude.ai/artifact/8bkCQKBSMYVbUBwdF1BkDs';
 
@@ -957,33 +957,33 @@ function esperarAnfitriao(sala,ms){return new Promise(res=>{let fim=false,un=nul
 function carregarScript(src){return new Promise((res,rej)=>{const e=document.createElement('script');e.src=src;e.onload=res;e.onerror=rej;document.head.appendChild(e);});}
 let mqttLib=null;
 function obterMqtt(){if(window.mqtt&&window.mqtt.connect)return Promise.resolve(window.mqtt);
- if(!mqttLib)mqttLib=carregarScript('https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js').then(()=>window.mqtt||null).catch(()=>{mqttLib=null;return null;});return mqttLib;}
-const BROKERS=window.ARRANCADA_BROKERS||['wss://broker.hivemq.com:8884/mqtt','wss://broker.emqx.io:8084/mqtt','wss://test.mosquitto.org:8081'];
+ if(!mqttLib)mqttLib=carregarScript('mqtt.min.js').catch(()=>carregarScript('https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js')).then(()=>window.mqtt||null).catch(()=>{mqttLib=null;return null;});return mqttLib;}
+const BROKERS=window.ARRANCADA_BROKERS||['wss://broker.hivemq.com:8884/mqtt','wss://broker.emqx.io:8084/mqtt'];
 function salaMqtt(codigo){return new Promise(async(res,rej)=>{
  const lib=await obterMqtt();if(!lib||!lib.connect){rej({type:'nao-carregou'});return;}
  const eu='m'+Math.random().toString(36).slice(2,10),base='arrancadabr/v2/'+codigo+'/p/';
- let cli=null,ok=false,my={},tmr=null,pend=false,ult=0;const peers=new Map(),hs=[];const dec=new TextDecoder();
+ let ok=false,my={},tmr=null,pend=false,ult=0,falhas=0;const clis=[],peers=new Map(),hs=[];const dec=new TextDecoder();
  const snap=()=>[Object.freeze({peer:eu,sameTab:true,isMe:true,presence:my})].concat([...peers.values()].map(p=>p.obj));
  const avisar=(j,l,u)=>{const ps=snap();hs.slice().forEach(h=>{try{h({peers:ps,joined:j||[],left:l||[],updated:u||[]});}catch(e){}});};
- const enviar=()=>{pend=false;if(!cli||!cli.connected)return;ult=performance.now();try{cli.publish(base+eu,JSON.stringify(my),{qos:0});}catch(e){}};
+ const enviar=()=>{pend=false;ult=performance.now();const msg=JSON.stringify(my);clis.forEach(c=>{if(c.connected){try{c.publish(base+eu,msg,{qos:0});}catch(e){}}});};
  const agendar=()=>{const dt=performance.now()-ult;if(dt>=90)enviar();else if(!pend){pend=true;setTimeout(enviar,90-dt);}};
- const R={name:'mqtt-'+codigo,peers:()=>snap(),
+ const R={name:'mqtt-'+codigo,peers:()=>snap(),conectados:()=>clis.filter(c=>c.connected).length,
   presence:async p=>{const n=Object.assign({},my,p);for(const k in p)if(p[k]===null)delete n[k];my=n;agendar();},
   onPeers:h=>{hs.push(h);setTimeout(()=>{try{h({peers:snap(),joined:[],left:[],updated:[]});}catch(e){}},0);return()=>{const i=hs.indexOf(h);if(i>=0)hs.splice(i,1);};},
-  leave:async()=>{clearInterval(tmr);try{cli&&cli.publish(base+eu,'null');}catch(e){}setTimeout(()=>{try{cli&&cli.end(true);}catch(e){}},300);},
+  leave:async()=>{clearInterval(tmr);clis.forEach(c=>{try{c.publish(base+eu,'null');}catch(e){}});setTimeout(()=>clis.forEach(c=>{try{c.end(true);}catch(e){}}),300);},
   emit:async()=>{},on:()=>()=>{}};
- const tentar=i=>{if(i>=BROKERS.length){rej({type:'sem-conexao'});return;}
-  let c;try{c=lib.connect(BROKERS[i],{clientId:eu+i,clean:true,connectTimeout:6000,reconnectPeriod:2000,keepalive:20,will:{topic:base+eu,payload:'null',qos:0,retain:false}});}catch(e){tentar(i+1);return;}
-  const to=setTimeout(()=>{if(!ok){try{c.end(true);}catch(e){}tentar(i+1);}},7000);
-  c.on('connect',()=>{if(ok)return;ok=true;clearTimeout(to);cli=c;c.subscribe(base+'+',{qos:0});enviar();
-   tmr=setInterval(()=>{enviar();const t=performance.now(),saiu=[];for(const [k,p] of peers)if(t-p.t>6000){peers.delete(k);saiu.push(p.obj);}if(saiu.length)avisar([],saiu,[]);},1000);
-   res(R);});
-  c.on('message',(top,msg)=>{const id=top.slice(base.length);if(!id||id===eu)return;let pr=null;try{pr=JSON.parse(typeof msg==='string'?msg:dec.decode(msg));}catch(e){return;}
-   if(!pr||typeof pr!=='object'){const p=peers.get(id);if(p){peers.delete(id);avisar([],[p.obj],[]);}return;}
-   const novo=!peers.has(id),obj=Object.freeze({peer:id,sameTab:false,isMe:false,presence:Object.freeze(pr)});peers.set(id,{obj,t:performance.now()});
-   avisar(novo?[obj]:[],[],novo?[]:[obj]);});
-  c.on('error',()=>{});};
- tentar(0);});}
+ const aoMsg=(top,msg)=>{const id=top.slice(base.length);if(!id||id===eu)return;let pr=null;try{pr=JSON.parse(typeof msg==='string'?msg:dec.decode(msg));}catch(e){return;}
+  if(!pr||typeof pr!=='object'){const p=peers.get(id);if(p){peers.delete(id);avisar([],[p.obj],[]);}return;}
+  const novo=!peers.has(id),obj=Object.freeze({peer:id,sameTab:false,isMe:false,presence:Object.freeze(pr)});peers.set(id,{obj,t:performance.now()});
+  avisar(novo?[obj]:[],[],novo?[]:[obj]);};
+ // conecta em TODOS os servidores ao mesmo tempo; basta um funcionar
+ BROKERS.forEach((url,i)=>{let c;try{c=lib.connect(url,{clientId:eu+'_'+i,clean:true,connectTimeout:8000,reconnectPeriod:3000,keepalive:20,will:{topic:base+eu,payload:'null',qos:0,retain:false}});}catch(e){falhas++;return;}
+  clis.push(c);
+  c.on('connect',()=>{c.subscribe(base+'+',{qos:0});try{c.publish(base+eu,JSON.stringify(my),{qos:0});}catch(e){}
+   if(!ok){ok=true;tmr=setInterval(()=>{enviar();const t=performance.now(),saiu=[];for(const [k,p] of peers)if(t-p.t>9000){peers.delete(k);saiu.push(p.obj);}if(saiu.length)avisar([],saiu,[]);},1500);res(R);}});
+  c.on('message',aoMsg);c.on('error',()=>{});});
+ setTimeout(()=>{if(!ok){clis.forEach(c=>{try{c.end(true);}catch(e){}});rej({type:'sem-conexao'});}},12000);
+});}
 window.ArrancadaNet={salaMqtt:(c)=>salaMqtt(c),esperar:(s,m)=>esperarAnfitriao(s,m)};
 function tentarMqtt(codigo){return salaMqtt(codigo).then(s=>({sala:s}),e=>({erro:(e&&e.type)||'rede'}));}
 function comTempo(p,ms,tarde){let fim=false;return Promise.race([p.then(r=>{if(fim&&r&&r.sala&&tarde)tarde(r.sala);fim=true;return r;}),new Promise(r=>setTimeout(()=>{if(!fim){fim=true;r({erro:'timeout'});}},ms))]);}
@@ -1048,7 +1048,7 @@ async function entrarLobby(){
  if(LOBBY.sala||LOBBY.conectando||NO_CLAUDE)return;LOBBY.conectando=true;
  try{const sala=await salaMqtt('lobby');LOBBY.sala=sala;LOBBY.eu=(sala.peers().find(p=>p.sameTab)||{}).peer;
   presencaLobby();sala.onPeers(ch=>{verConvites(ch.peers);desenharLobby();});
-  setInterval(presencaLobby,4000);}catch(e){setTimeout(()=>{LOBBY.conectando=false;entrarLobby();},15000);return;}
+  setInterval(presencaLobby,3000);setInterval(desenharLobby,3000);}catch(e){LOBBY.erro=true;LOBBY.conectando=false;desenharLobby();setTimeout(()=>{if(!LOBBY.sala){LOBBY.erro=false;entrarLobby();}},15000);return;}
  LOBBY.conectando=false;
 }
 function presencaLobby(extra){if(!LOBBY.sala)return;
@@ -1060,9 +1060,10 @@ function jogadoresOnline(){if(!LOBBY.sala)return[];
 function desenharLobby(){
  const el=document.getElementById('listaOnline');if(!el)return;
  if(NO_CLAUDE){el.innerHTML='<small>Para ver e convidar quem está online, abra o app novo: <b>celobuss-ctrl.github.io/arrancada-brasil</b></small>';return;}
- if(!LOBBY.sala){el.innerHTML='<small>Conectando...</small>';return;}
+ if(!LOBBY.sala){el.innerHTML=LOBBY.erro?'<small>❌ Sem conexão com o servidor.</small><br><button class="btn peq cinza" id="lbTenta">🔄 Tentar de novo</button>':'<small>📡 Conectando ao servidor...</small>';
+  const bt=el.querySelector('#lbTenta');if(bt)bt.onclick=()=>{LOBBY.erro=false;LOBBY.conectando=false;desenharLobby();entrarLobby();};return;}
  const js=jogadoresOnline();
- if(!js.length){el.innerHTML='<small>Ninguém online agora. Quando alguém abrir o jogo, aparece aqui.</small><div style="margin-top:8px;opacity:.6;font-size:12px"></div>';el.lastChild.textContent='Você aparece como: '+apelido()+' ✅';return;}
+ if(!js.length){el.innerHTML='<small>Ninguém online agora. Quando alguém abrir o jogo, aparece aqui.</small><div style="margin-top:8px;opacity:.6;font-size:12px"></div>';el.lastChild.textContent='📡 Conectado ('+(LOBBY.sala.conectados?LOBBY.sala.conectados():1)+' servidor) · Você aparece como: '+apelido()+' ✅';return;}
  el.innerHTML='';
  const peso=p=>convitePara(p)?2:(p.presence.aberta?1:0);js.sort((x,y)=>peso(y)-peso(x));
  js.forEach(p=>{const c=CARROS.find(c=>c.id===p.presence.carro);const d=document.createElement('div');const cv=convitePara(p);
@@ -1075,7 +1076,7 @@ function desenharLobby(){
   if(!cv&&typeof ab==='string'&&/^\d{4}$/.test(ab)&&!(NET.sala&&NET.codigo===ab)){t.querySelector('small').textContent='🏁 Desafio aberto!';b.textContent='🏁 Entrar';b.className='btn peq';b.disabled=false;b.style.opacity=1;b.onclick=()=>aceitarConvite({codigo:ab});d.style.background='#1f3a4d';d.style.borderRadius='10px';d.style.padding='4px 6px';}
   if(cv){t.querySelector('small').textContent='📨 te convidou!';b.textContent='✅ Aceitar';b.className='btn peq';b.disabled=false;b.style.opacity=1;b.onclick=()=>aceitarConvite(cv);d.style.background='#2e4d2e';d.style.borderRadius='10px';d.style.padding='4px 6px';}
   d.appendChild(t);d.appendChild(b);el.appendChild(d);});
- const st=document.createElement('div');st.style.cssText='margin-top:8px;opacity:.6;font-size:12px';st.textContent='Você aparece como: '+apelido()+' ✅';el.appendChild(st);
+ const st=document.createElement('div');st.style.cssText='margin-top:8px;opacity:.6;font-size:12px';st.textContent='📡 Conectado ('+(LOBBY.sala.conectados?LOBBY.sala.conectados():1)+' servidor'+((LOBBY.sala.conectados&&LOBBY.sala.conectados()>1)?'es':'')+') · Você aparece como: '+apelido()+' ✅';el.appendChild(st);
 }
 async function convidar(id,btn){
  btn.disabled=true;btn.textContent='Abrindo...';
