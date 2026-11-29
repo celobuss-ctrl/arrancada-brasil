@@ -1,7 +1,7 @@
 // ================== EXTRAS v1.2: progresso, app, laterais, mapa ==================
 (function(){
 'use strict';
-const VERSAO='3.8';
+const VERSAO='4.0';
 const URL_APP_NOVO='https://celobuss-ctrl.github.io/arrancada-brasil/';
 const URL_JOGO=location.hostname.endsWith('github.io')?location.href.split('#')[0]:'https://claude.ai/artifact/8bkCQKBSMYVbUBwdF1BkDs';
 
@@ -1531,5 +1531,91 @@ obterRoom2();
   el.innerHTML='<b>📏 Distância da corrida</b><div class="dif" style="margin-top:8px">'+DISTS.map(([d,n])=>`<button class="btn peq ${(S.dist||402)===d?'sel':'cinza'}" onclick="escolherDist(${d})">${n}</button>`).join(' ')+'</div>';
   box.insertBefore(el,box.firstChild);}catch(e){}};
 }catch(e){console.log('motor/dist',e);}})();
+
+
+// ================== ONLINE: carro do rival acompanhando de verdade ==================
+// manda o tempo de corrida junto com a posição; quem recebe adianta o carro do rival pelo atraso da internet
+// e usa sempre a mensagem mais nova, venha do caminho que vier (Claude, direta ou servidor).
+(function(){try{
+ let seq=0;
+ window.enviarEstado=function(C){
+  if(!NET.sala||C.info.tipo!=='online')return;const agora=performance.now();if(agora-NET.ultEnvio<45)return;NET.ultEnvio=agora;
+  const me=C.pilotos[1];
+  NET.sala.presence({r:{id:C.id,s:++seq,tt:+(C.t-C.tVerde).toFixed(3),x:+me.x.toFixed(2),v:+me.v.toFixed(2),g:me.g,rpm:+me.rpm.toFixed(3),l:me.largou,q:me.queimou,
+   f:me.fim===null?null:(isFinite(me.fim)?+me.fim.toFixed(3):-1),n:!!(me.nitroOn&&me.nitroRest>0),re:me.reacao==null?null:+me.reacao.toFixed(3)}}).catch(()=>{});};
+ window.aplicarRede=function(p,dt){
+  const C=corrida;let r=null,best=-1;
+  try{if(NET.sala)for(const q of NET.sala.peers()){if(q.isMe||q.sameTab)continue;const rr=q.presence&&q.presence.r;if(!rr||rr.id!==C.id)continue;
+   const s=typeof rr.s==='number'?rr.s:(q.peer===p.peer?0:-1);if(s>best){best=s;r=rr;}}}catch(e){}
+  if(r){
+   if(r!==p.ultR){p.ultR=r;p.netAt=performance.now();}
+   const tl=C.t-C.tVerde,desdeMsg=(performance.now()-p.netAt)/1000;
+   const atraso=typeof r.tt==='number'?Math.max(desdeMsg,Math.min(1.2,tl-r.tt)):Math.min(.3,desdeMsg);
+   const alvo=(+r.x||0)+(r.f==null&&r.l?(+r.v||0)*Math.min(1.2,Math.max(0,atraso)):0);
+   const dif=alvo-p.x;if(Math.abs(dif)>25)p.x=alvo;else p.x+=dif*Math.min(1,dt*10);
+   p.v=Math.max(0,+r.v||0);p.g=Math.max(0,Math.min(4,r.g|0));p.rpm=Math.max(0,Math.min(1.1,+r.rpm||0));
+   if(r.l&&!p.largou){p.largou=true;p.reacao=typeof r.re==='number'?r.re:null;}
+   if(r.q&&!p.queimou){p.queimou=true;p.fim=Infinity;p.msg='RIVAL QUEIMOU!';p.msgT=3;}
+   if(typeof r.f==='number'&&p.fim===null)p.fim=r.f<0?Infinity:r.f;
+   p.nitroOn=!!r.n;p.chama=r.n?.15:0;p.vmaxAtingida=Math.max(p.vmaxAtingida,p.v);
+  }else if(!p.largou)p.rpm+=(.3+.15*Math.abs(Math.sin(C.t*2.5))-p.rpm)*Math.min(1,dt*5);
+  p.giro+=p.v*dt/DES[p.c.id].r;
+  if(p.msgT>0)p.msgT-=dt;};
+}catch(e){console.log('rede',e);}})();
+
+
+// ================== PARAQUEDAS, RODINHA E ESCADA NO UNO ==================
+(function(){try{
+ const ant=UPS.find(x=>x.id==='antiwheelie');if(ant){ant.nome='Rodinha (barra anti-empinada)';ant.ico='🛞';ant.desc='Rodinhas atrás do carro: segura a frente na largada e dá mais tração';}
+ if(!UPS.some(x=>x.id==='paraquedas'))UPS.push({id:'paraquedas',nome:'Paraquedas',ico:'🪂',max:1,preco:900,desc:'Abre depois da chegada e para o carro rapidinho'});
+ const temEscada=(c,u)=>c.id==='uno'&&!(u&&u.semEscada);
+ const mat=(cor,o)=>new THREE.MeshStandardMaterial(Object.assign({color:cor,roughness:.5,metalness:.3},o||{}));
+ const bx=(g,sx,sy,sz,m,x,y,z)=>{const k=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),m);k.position.set(x,y,z);k.castShadow=true;g.add(k);return k;};
+ const cil=(g,r,l,m,x,y,z,rx,rz)=>{const k=new THREE.Mesh(new THREE.CylinderGeometry(r,r,l,8),m);k.position.set(x,y,z);if(rx)k.rotation.x=rx;if(rz)k.rotation.z=rz;k.castShadow=true;g.add(k);return k;};
+ function acessorios(g,c,u){if(!g||!g.inner)return;const d=DES[c.id]||{L:4,r:.3};
+  // carro elétrico não tem escapamento
+  try{if(window.ehEletrico&&ehEletrico(c,u)){const tira=[];g.inner.children.forEach(o=>{const p=o.geometry&&o.geometry.parameters;if(o.isMesh&&o.geometry.type==='CylinderGeometry'&&p&&Math.abs(p.height-.32)<.001&&(Math.abs(p.radiusTop-.045)<.001||Math.abs(p.radiusTop-.065)<.001))tira.push(o);});tira.forEach(o=>g.inner.remove(o));if(g.chama)g.chama.scale.set(0,0,0);}}catch(e){}
+  g.inner.updateMatrixWorld(true);const bb=new THREE.Box3(),W=(LARG[c.id]||1.75),iy=new THREE.Vector3().setFromMatrixPosition(g.inner.matrixWorld).y;
+  const vis=o=>{for(let q=o;q&&q!==g.inner;q=q.parent)if(!q.visible)return false;return true;};
+  g.inner.traverse(o=>{if(o.isMesh&&vis(o)){const b2=new THREE.Box3().setFromObject(o);if(b2.max.y-iy<3.2)bb.union(b2);}});
+  let H=bb.isEmpty()?1.4:bb.max.y-iy;if(d.body&&d.body.length){const hb=Math.max(...d.body.map(p=>p[1]));if(!g.glb&&hb>.8&&hb<2.6)H=hb;}const L=d.L;const acc=new THREE.Group();acc.name='acessorios';g.inner.add(acc);
+  const alu=mat(0xc9ced4,{metalness:.8,roughness:.3}),preto=mat(0x1a1a1a);
+  // escada no teto do Uno (com o rack)
+  if(temEscada(c,u)){const y=H+.06,x0=L*.22,x1=L*.86,cmp=x1-x0+.5,xm=(x0+x1)/2;
+   for(const xb of [L*.36,L*.66]){bx(acc,.05,.05,W*.82,preto,xb,H+.015,0);for(const s of [-1,1])bx(acc,.06,.07,.06,preto,xb,H-.02,s*W*.4);}
+   for(const s of [-1,1])bx(acc,cmp,.045,.05,alu,xm,y+.03,s*.22);
+   for(let x=xm-cmp/2+.15;x<xm+cmp/2-.05;x+=.3)cil(acc,.016,.44,alu,x,y+.03,0,Math.PI/2);
+   for(const s of [-1,1])bx(acc,.03,.03,.03,mat(0xd32f2f),xm+cmp/2,y+.05,s*.22);}
+  // rodinha: barra com duas rodinhas atrás
+  if((u&&u.antiwheelie|0)>0){const y0=d.r*.9,xr=-1.15;
+   for(const s of [-1,1]){const dx=xr+.08,dy=.09-y0,len=Math.hypot(dx,dy),ang=Math.atan2(dy,dx);
+    const b=bx(acc,len,.045,.045,alu,dx/2,y0+dy/2,s*.28);b.rotation.z=ang;
+    const rd=cil(acc,.085,.06,preto,xr,.085,s*.28,Math.PI/2);const ar=cil(acc,.045,.065,alu,xr,.085,s*.28,Math.PI/2);}
+   bx(acc,.05,.05,.62,alu,xr+.12,.12,0);bx(acc,.4,.04,.04,alu,-.2,y0-.02,0);
+   g.rodinha=acc;}
+  // paraquedas: pacote atrás e o paraquedas aberto (aparece depois da chegada)
+  if((u&&u.paraquedas|0)>0){const yp=Math.min(H*.62,1.0);bx(acc,.22,.2,.3,mat(0xd32f2f),-.08,yp,0);
+   const pg=new THREE.Group();pg.position.set(-.15,yp,0);acc.add(pg);
+   const cp=new THREE.Mesh(new THREE.SphereGeometry(1.3,16,8,0,Math.PI*2,0,Math.PI/2),new THREE.MeshStandardMaterial({color:0xffffff,roughness:.8,side:THREE.DoubleSide,
+     map:(()=>{const cv=document.createElement('canvas');cv.width=256;cv.height=32;const x=cv.getContext('2d');for(let i=0;i<8;i++){x.fillStyle=i%2?'#ffffff':'#d32f2f';x.fillRect(i*32,0,32,32);}const t=new THREE.CanvasTexture(cv);t.encoding=THREE.sRGBEncoding;return t;})()}));
+   cp.rotation.z=Math.PI/2;cp.position.x=-5.2;pg.add(cp);
+   const linhas=new THREE.BufferGeometry(),pts=[];for(let i=0;i<8;i++){const a=i/8*Math.PI*2;pts.push(0,0,0,-5.2,Math.cos(a)*1.25,Math.sin(a)*1.25);}
+   linhas.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));pg.add(new THREE.LineSegments(linhas,new THREE.LineBasicMaterial({color:0x333333})));
+   pg.visible=false;g.para=pg;}
+ }
+ window.acessoriosCarro=acessorios;
+ try{const _ag=atualizarGaragem3D;let kAnt='';window.atualizarGaragem3D=function(){try{const u=dadosCarro(S.sel),k=S.sel+'|'+(u.semEscada?1:0)+(u.antiwheelie|0)+(u.paraquedas|0);if(k!==kAnt){kAnt=k;GAR.chave='';}}catch(e){}return _ag.apply(this,arguments);};}catch(e){}
+ const _cc=criarCarro3D;window.criarCarro3D=function(c,u,cor){const g=_cc(c,u,cor);try{acessorios(g,c,u||{});}catch(e){console.log('acess',e);}return g;};
+ // paraquedas abre depois da chegada e freia
+ const _pas=passo;window.passo=function(p,dt,t){_pas(p,dt,t);try{if(p.fim!==null&&(p.u.paraquedas|0)>0&&p.v>0){p.tPara=(p.tPara||0)+dt;if(p.tPara>.35)p.v=Math.max(0,p.v-(2.5+p.v*.09)*dt);}}catch(e){}};
+ const _a3=atualizar3D;window.atualizar3D=function(C,dt){_a3(C,dt);try{for(const p of C.pilotos){const g=p.g3d;if(!g||!g.para)continue;
+   const tp=p.fim!==null&&!p.queimou?(p.tPara||((p.remoto)?(p.tParaR=(p.tParaR||0)+dt):0)):0;
+   if(tp>.35){g.para.visible=true;const k=Math.min(1,(tp-.35)/.6);g.para.scale.set(.3+.7*k,.15+.85*k,.15+.85*k);g.para.rotation.x=Math.sin(C.t*3)*.05;}else g.para.visible=false;}}catch(e){}};
+ // botão da escada na garagem do Uno
+ const _rg=renderGaragem;window.renderGaragem=function(){_rg.apply(this,arguments);try{let b=document.getElementById('escadaBox');
+  if(S.sel!=='uno'){if(b)b.remove();return;}const u=dadosCarro('uno'),ups=document.getElementById('ups');
+  if(!b){b=document.createElement('div');b.id='escadaBox';b.className='up';ups.parentNode.insertBefore(b,ups);}
+  b.innerHTML=`<div class="ico">🪜</div><div class="info"><b>Escada no teto</b><br><small style="opacity:.7">O clássico Uno com escada</small></div><button class="btn peq ${u.semEscada?'':'amarelo'}" onclick="(function(){const u=dadosCarro('uno');u.semEscada=!u.semEscada;salvar();renderGaragem();})()">${u.semEscada?'Colocar':'Tirar'}</button>`;}catch(e){}};
+}catch(e){console.log('acessorios',e);}})();
 
 })();
