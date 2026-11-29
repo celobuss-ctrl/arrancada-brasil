@@ -806,7 +806,7 @@ window.minhaPresenca=function(extra){if(!NET.sala)return;const u=dadosCarro(S.se
  if(!DIFS.includes('Profissional'))DIFS.push('Profissional');
  window.correrRapida=function(){
   const me=stats(carro(S.sel),dadosCarro(S.sel));
-  const ops=CARROS.slice().sort((a,b)=>Math.abs(a.cv*1.1-me.cvReal)-Math.abs(b.cv*1.1-me.cvReal)).slice(0,3);
+  const meuDrag=!!carro(S.sel).drag;const ops=CARROS.filter(x=>!!x.drag===meuDrag).sort((a,b)=>Math.abs(a.cv*1.1-me.cvReal)-Math.abs(b.cv*1.1-me.cvReal)).slice(0,3);
   const c=ops[Math.floor(Math.random()*ops.length)];
   const d=dadosCarro(S.sel),soma=UPS.reduce((a,x)=>a+(d[x.id]|0),0),tot=UPS.reduce((a,x)=>a+x.max,0);
   const nv=Math.max(0,Math.min(5,Math.round(soma/tot*5)+[-1,0,1,1][dificuldade]));
@@ -836,10 +836,10 @@ const MODELOS={
   frente:'+z',pintura:/^body$/,rodas:/^(tire|outer_rim|inner_rim|material_48)$/},
 };
 const GLB={},GLBp={},GLB_FALHOU={};
-function carregarLoader(){if(THREE.GLTFLoader)return Promise.resolve();return carregarScript('GLTFLoader.js');}
+function carregarLoader(){return Promise.all([THREE.GLTFLoader?0:carregarScript('GLTFLoader.js'),window.MeshoptDecoder?0:carregarScript('meshopt_decoder.js')]).then(()=>window.MeshoptDecoder&&MeshoptDecoder.ready);}
 function carregarGLB(id){
  if(GLBp[id])return GLBp[id];const M=MODELOS[id];
- GLBp[id]=carregarLoader().then(()=>new Promise((res,rej)=>new THREE.GLTFLoader().load(M.arquivo,g=>{GLB[id]=g.scene;res(g.scene);},undefined,rej)))
+ GLBp[id]=carregarLoader().then(()=>new Promise((res,rej)=>(()=>{const l=new THREE.GLTFLoader();if(window.MeshoptDecoder)l.setMeshoptDecoder(MeshoptDecoder);return l;})().load(M.arquivo,g=>{GLB[id]=g.scene;res(g.scene);},undefined,rej)))
   .then(sc=>{try{for(const k in FOTO.cache)if(k.startsWith(id+'|'))delete FOTO.cache[k];if(document.getElementById('garagem').classList.contains('ativa')){GAR.chave='';renderGaragem();}}catch(e){}return sc;})
   .catch(e=>{console.log('modelo 3D',id,e);GLB_FALHOU[id]=1;});
  return GLBp[id];
@@ -945,7 +945,7 @@ window.renderGaragem=function(){_renderGaragemX();try{const M=MODELOS[S.sel];con
  if(!cr){cr=document.createElement('div');cr.id='creditoModelo';cr.style.cssText='grid-column:1/-1;font-size:11px;opacity:.7;text-align:center';f.parentNode.insertBefore(cr,f.nextSibling);}
  cr.textContent=(NO_CLAUDE||GLB_FALHOU[S.sel])?'Modelo 3D real disponível no app novo (celobuss-ctrl.github.io/arrancada-brasil)':'Modelo 3D: '+M.autor+' (Sketchfab) · Licença: '+M.licenca+(GLB[S.sel]?'':' · carregando...');}catch(e){}};
 const _criarCarro3D=criarCarro3D;
-window.criarCarro3D=function(c,u,cor){if(MODELOS[c.id]&&!GLB_FALHOU[c.id]&&!NO_CLAUDE){if(GLB[c.id]){try{return carroGLB(c,u,cor);}catch(e){console.log('glb',e);}}else carregarGLB(c.id);}
+window.criarCarro3D=function(c,u,cor){if(MODELOS[c.id]&&!GLB_FALHOU[c.id]&&!NO_CLAUDE){if(GLB[c.id]){try{return carroGLB(c,u,cor);}catch(e){console.log('glb',e);}}else if(!window.__soFoto)carregarGLB(c.id);}
  const g=_criarCarro3D(c,u,cor);try{lateral(g,c,cor);}catch(e){console.log('lateral',e);}try{faces(g,c,cor);}catch(e){console.log('faces',e);}return g;};
 
 // lateral no desenho 2D (miniaturas da garagem e pista 2D)
@@ -981,7 +981,7 @@ function chaveFoto(c,cor){const d=dadosCarro(c.id);return c.id+'|'+cor+'|'+(d.tu
 function pintar(cv,img){try{const r=window.devicePixelRatio||1;cv.width=(cv.clientWidth||150)*r;cv.height=70*r;const x=cv.getContext('2d');x.clearRect(0,0,cv.width,cv.height);
  const k=Math.min(cv.width/img.width,cv.height/img.height);const w=img.width*k,h=img.height*k;x.drawImage(img,(cv.width-w)/2,(cv.height-h)/2,w,h);}catch(e){}}
 function tirarFoto(c,cor){
- const d0=dadosCarro(c.id),u=Object.assign({},d0,{cor});const g=criarCarro3D(c,u,cor),d=g.d;
+ const d0=dadosCarro(c.id),u=Object.assign({},d0,{cor});window.__soFoto=true;let g;try{g=criarCarro3D(c,u,cor);}finally{window.__soFoto=false;}const d=g.d;
  g.inner.position.set(-d.L/2,-(g.reb||0),0);g.root.rotation.y=-.5;
  const sombra=new THREE.Mesh(new THREE.CircleGeometry(1,32),new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.35,depthWrite:false}));
  sombra.rotation.x=-Math.PI/2;sombra.scale.set(d.L*.55,g.W*.75,1);sombra.position.y=.005;
@@ -1403,12 +1403,6 @@ obterRoom2();
 (function(){try{
  // campeonato: prêmios 3x maiores (só uma vez)
  if(typeof RIVAIS!=='undefined'&&!RIVAIS._x3){RIVAIS.forEach(r=>r.premio=Math.round(r.premio*3/50)*50);RIVAIS._x3=1;}
- const _iniciarP=iniciar;
- window.iniciar=function(pil,info){try{
-  if(info){if(info.tipo==='rapida')info.premio=[500,1000,2000,4000][dificuldade]||500;
-   if(info.tipo==='online')info.premio=1500;
-   if(info.tipo==='camp'){const v=S.titulos|0;info.premio=Math.round(info.premio*(1+.25*Math.min(v,8)));}}}catch(e){}
-  return _iniciarP.apply(this,arguments);};
  const _mostrar=mostrarResultado;
  window.mostrarResultado=function(){
   if(!corrida)return _mostrar();
@@ -1458,8 +1452,7 @@ obterRoom2();
  const comMotor=(c,u)=>{const d=doador(c,u);if(!d||c.motorDe)return c;
   const kg=Math.max(c.kg*.75,c.kg+(d.kg-c.kg)*.18);
   return Object.assign({},c,{cv:d.cv,red:d.red||c.red,kg,vmax:c.vmax*Math.cbrt(d.cv/c.cv),motorDe:d.id});};
- const _statsM=stats;window.stats=function(c,u){return _statsM(comMotor(c,u),u);};
- const _novoM=novoPiloto;window.novoPiloto=function(c,u,nome,bot,hab){const p=_novoM(c,u,nome,bot,hab);try{const c2=comMotor(c,u);if(c2!==c)p.c=c2;}catch(e){}return p;};
+ window.comMotor=comMotor;
  const idSom=p=>p.c.motorDe||p.c.id;
  // ---- som ----
  const _iniSom=iniciarSom;
@@ -1497,23 +1490,6 @@ obterRoom2();
  // ---- carro elétrico: sem marcha e sem nitro, força cheia desde o zero ----
  const eEle=(c,u)=>tipoDe((u&&u.motorDe&&u.motorDe!==c.id)?u.motorDe:c.id)==='ele';
  window.ehEletrico=eEle;
- const _statsE=stats;window.stats=function(c,u){const st=_statsE(c,u);try{if(eEle(c,u))st.nitro=0;}catch(e){}return st;};
- const _novoE=novoPiloto;window.novoPiloto=function(c,u,nome,bot,hab){const p=_novoE(c,u,nome,bot,hab);try{if(eEle(c,u)){p.ele=1;p.nitroRest=0;p.g=RAZOES.length-1;}}catch(e){}return p;};
- const _passo=passo;
- window.passo=function(p,dt,t){if(!(p.ele||p.unico)||!p.largou||p.fim!==null)return _passo(p,dt,t);
-  const st=p.st,vb=st.vtop*.5;p.g=RAZOES.length-1;p.troca=0;let F=0;
-  let P=st.pw*st.eff*Math.min(1,Math.max(p.v,2)/vb)*(p.v>st.vtop*.97?.2:1);if(p.bonus>0){P*=1.08;p.bonus-=dt;}
-  const fT=st.grip*st.m*9.81*.6,fM=P/Math.max(p.v,2);if(fM>fT){F=fT;if(fM>fT*1.3)p.patinou=.1;}else F=fM;
-  F-=st.k*p.v*p.v+.012*st.m*9.81;p.v=Math.max(0,p.v+F/st.m*dt);p.x+=p.v*dt;
-  p.rpm+=(Math.min(1,.15+p.v/st.vtop)-p.rpm)*Math.min(1,dt*10);
-  p.giro+=p.v*dt/DES[p.c.id].r;if(p.patinou>0)p.patinou-=dt;p.vmaxAtingida=Math.max(p.vmaxAtingida,p.v);
-  if(p.x>=DIST){p.fim=t-corrida.tVerde;}};
- const _trocar=trocar;window.trocar=function(p){if(p&&(p.ele||p.unico))return;return _trocar.apply(this,arguments);};
- const _acao=acaoMarcha;window.acaoMarcha=function(p,bm){const r=_acao.apply(this,arguments);try{if((p.ele||p.unico)&&p.largou&&bm){bm.innerHTML=p.ele?'⚡':'🔥';bm.style.opacity=.6;}}catch(e){}return r;};
- const _iniE=iniciar;window.iniciar=function(pil){const r=_iniE.apply(this,arguments);
-  try{const ele=pil.filter(p=>!p.bot&&!p.remoto).map(p=>p.ele||p.unico);setTimeout(()=>{const bn=document.querySelectorAll('.bNitro');
-   // um botão de nitro por jogador local, na mesma ordem
-   bn.forEach((b,i)=>{if(ele.length===1?ele[0]:ele[i])b.style.display='none';});},60);}catch(e){}return r;};
  // ---- tela de troca de motor ----
  const precoMotor=d=>Math.max(1500,Math.round(d.cv*55/100)*100);
  window.abrirTrocaMotor=function(){const c=carro(S.sel),u=dadosCarro(S.sel),atual=u.motorDe&&u.motorDe!==c.id?u.motorDe:c.id;
@@ -1537,8 +1513,6 @@ obterRoom2();
 
  // ---- distância da corrida: 200 m, 402 m ou 1 milha ----
  const DISTS=[[201,'200 m'],[402,'402 m'],[1609,'1 milha']];
- const _iniD=iniciar;
- window.iniciar=function(pil,info){try{DIST=(info&&info.tipo==='online')?402:(S.dist||402);}catch(e){}return _iniD.apply(this,arguments);};
  const _mont=montar3D;
  window.montar3D=function(P){try{if(G3D.ok&&(G3D.distCena||402)!==DIST){G3D.carros=null;G3D.cena=criarCena(G3D.r);G3D.distCena=DIST;G3D.camInit=false;try{G3D.r.shadowMap.needsUpdate=true;}catch(e){}}}catch(e){console.log('dist',e);}return _mont.apply(this,arguments);};
  window.escolherDist=function(d){S.dist=d;salvar();renderModo();};
@@ -1622,9 +1596,6 @@ obterRoom2();
  }
  window.acessoriosCarro=acessorios;
  try{const _ag=atualizarGaragem3D;let kAnt='';window.atualizarGaragem3D=function(){try{const u=dadosCarro(S.sel),k=S.sel+'|'+(u.semEscada?1:0)+(u.antiwheelie|0)+(u.paraquedas|0);if(k!==kAnt){kAnt=k;GAR.chave='';}}catch(e){}return _ag.apply(this,arguments);};}catch(e){}
- const _cc=criarCarro3D;window.criarCarro3D=function(c,u,cor){const g=_cc(c,u,cor);try{acessorios(g,c,u||{});}catch(e){console.log('acess',e);}return g;};
- // paraquedas abre depois da chegada e freia
- const _pas=passo;window.passo=function(p,dt,t){_pas(p,dt,t);try{if(p.fim!==null&&(p.u.paraquedas|0)>0&&p.v>0){p.tPara=(p.tPara||0)+dt;if(p.tPara>.35)p.v=Math.max(0,p.v-(2.5+p.v*.09)*dt);}}catch(e){}};
  const _a3=atualizar3D;window.atualizar3D=function(C,dt){_a3(C,dt);try{for(const p of C.pilotos){const g=p.g3d;if(!g||!g.para)continue;
    const tp=p.fim!==null&&!p.queimou?(p.tPara||((p.remoto)?(p.tParaR=(p.tParaR||0)+dt):0)):0;
    if(tp>.35){g.para.visible=true;const k=Math.min(1,(tp-.35)/.6);g.para.scale.set(.3+.7*k,.15+.85*k,.15+.85*k);g.para.rotation.x=Math.sin(C.t*3)*.05;}else g.para.visible=false;}}catch(e){}};
@@ -1646,12 +1617,6 @@ obterRoom2();
   MOTOR[id]={cil:8,idle:id==='dragtf'?1600:1000,grave:id==='dragtf'?.45:.55,turbo:id==='dragtf'?1:0,esportivo:1};
   if(!CARROS.some(c=>c.id===id))CARROS.push(Object.assign({id,drag:1},D.car));}
  const ehDrag=c=>!!(c&&(c.drag||(CARROS.find(x=>x.id===c.id)||{}).drag));window.ehDragster=ehDrag;
- // física: aderência enorme, uma marcha só (embreagem), sem nitro (o combustível já é nitrometano)
- const _st=stats;window.stats=function(c,u){const st=_st(c,u);try{if(ehDrag(c)){st.grip=(c.id==='dragtf'?7.2:2.6)+.1*((u&&u.pneus)|0);st.nitro=0;}}catch(e){}return st;};
- const _np=novoPiloto;window.novoPiloto=function(c,u,nome,bot,hab){const p=_np(c,u,nome,bot,hab);try{if(ehDrag(c)){p.unico=1;p.nitroRest=0;p.g=RAZOES.length-1;}}catch(e){}return p;};
- // corrida rápida: dragster corre contra dragster
- const _cr=correrRapida;window.correrRapida=function(){const meu=carro(S.sel);if(!ehDrag(meu)){const bk=CARROS.slice();try{for(let i=CARROS.length-1;i>=0;i--)if(CARROS[i].drag)CARROS.splice(i,1);return _cr();}finally{CARROS.length=0;bk.forEach(x=>CARROS.push(x));}}
-  const bk=CARROS.slice();try{for(let i=CARROS.length-1;i>=0;i--)if(!CARROS[i].drag)CARROS.splice(i,1);return _cr();}finally{CARROS.length=0;bk.forEach(x=>CARROS.push(x));}};
  // modelo 3D do dragster
  function carroDragster(c,u,cor){const d=DES[c.id],L=d.L,tf=c.id==='dragtf',root=new THREE.Group(),inner=new THREE.Group();root.add(inner);
   const M=(col,o)=>new THREE.MeshStandardMaterial(Object.assign({color:col,roughness:.4,metalness:.3},o||{}));
@@ -1689,10 +1654,60 @@ obterRoom2();
   for(const s of [-1,1])add(B(.06,.06,.84),alu,xF,rF,0);add(B(.08,.08,1.05),alu,xT,rT,0);
   root.traverse(o=>{if(o.isMesh&&o.parent!==chama)o.castShadow=true;});
   return{root,inner,rodas,chama,d,W:LARG[c.id],reb:0,glb:true};}
- const _cc=criarCarro3D;window.criarCarro3D=function(c,u,cor){if(ehDrag(c)){const g=carroDragster(c,u||{},cor);try{window.acessoriosCarro&&acessoriosCarro(g,c,Object.assign({},u||{},{antiwheelie:1,paraquedas:1,semEscada:1}));}catch(e){}return g;}return _cc(c,u,cor);};
- // chama nos escapes enquanto acelera forte; paraquedas sempre
- const _pas=passo;window.passo=function(p,dt,t){_pas(p,dt,t);try{if(p.unico){if(p.largou&&p.fim===null&&!p.queimou&&p.v<p.st.vtop*.85)p.chama=.12;
-   if(p.fim!==null&&p.v>0){p.tPara=(p.tPara||0)+dt;if(p.tPara>.35&&!((p.u.paraquedas|0)>0))p.v=Math.max(0,p.v-(2.5+p.v*.09)*dt);}}}catch(e){}};
+ window.carroDragster=carroDragster;
 }catch(e){console.log('dragster',e);}})();
+
+
+// ================== NÚCLEO DE REGRAS DOS CARROS ==================
+// Junta num lugar só as regras que mudam ficha, piloto, física, largada e modelo 3D:
+// troca de motor, carro elétrico, dragster, paraquedas, prêmios e distância da corrida.
+(function(){try{
+ const ele=window.ehEletrico,drag=window.ehDragster,comMotor=window.comMotor;
+ // ficha do carro
+ const _stats=stats;
+ window.stats=function(c,u){const st=_stats(comMotor(c,u),u);
+  if(ele(c,u))st.nitro=0;
+  if(drag(c)){st.grip=(c.id==='dragtf'?7.2:2.6)+.1*((u&&u.pneus)|0);st.nitro=0;}
+  return st;};
+ // piloto
+ const _novo=novoPiloto;
+ window.novoPiloto=function(c,u,nome,bot,hab){const p=_novo(c,u,nome,bot,hab);
+  const c2=comMotor(c,u);if(c2!==c)p.c=c2;
+  if(ele(c,u))p.ele=1;if(drag(c))p.unico=1;
+  if(p.ele||p.unico){p.nitroRest=0;p.g=RAZOES.length-1;}
+  return p;};
+ // física: elétrico e dragster têm uma marcha só e força cheia desde o zero
+ function passoUnico(p,dt,t){const st=p.st,vb=st.vtop*.5;p.g=RAZOES.length-1;p.troca=0;
+  let P=st.pw*st.eff*Math.min(1,Math.max(p.v,2)/vb)*(p.v>st.vtop*.97?.2:1);if(p.bonus>0){P*=1.08;p.bonus-=dt;}
+  const fT=st.grip*st.m*9.81*.6,fM=P/Math.max(p.v,2);let F;if(fM>fT){F=fT;if(fM>fT*1.3)p.patinou=.1;}else F=fM;
+  F-=st.k*p.v*p.v+.012*st.m*9.81;p.v=Math.max(0,p.v+F/st.m*dt);p.x+=p.v*dt;
+  p.rpm+=(Math.min(1,.15+p.v/st.vtop)-p.rpm)*Math.min(1,dt*10);
+  p.giro+=p.v*dt/DES[p.c.id].r;if(p.patinou>0)p.patinou-=dt;p.vmaxAtingida=Math.max(p.vmaxAtingida,p.v);
+  if(p.x>=DIST)p.fim=t-corrida.tVerde;}
+ const _passo=passo;
+ window.passo=function(p,dt,t){
+  if((p.ele||p.unico)&&p.largou&&p.fim===null)passoUnico(p,dt,t);else _passo(p,dt,t);
+  if(p.unico&&p.largou&&p.fim===null&&!p.queimou&&p.v<p.st.vtop*.85)p.chama=.12; // fogo nos escapes do dragster
+  if(p.fim!==null&&p.v>0&&(p.unico||(p.u.paraquedas|0)>0)){p.tPara=(p.tPara||0)+dt;if(p.tPara>.35)p.v=Math.max(0,p.v-(2.5+p.v*.09)*dt);}};
+ const _trocar=trocar;window.trocar=function(p){if(p&&(p.ele||p.unico))return;return _trocar.apply(this,arguments);};
+ const _acao=acaoMarcha;window.acaoMarcha=function(p,bm){const r=_acao.apply(this,arguments);
+  if((p.ele||p.unico)&&p.largou&&bm){bm.innerHTML=p.ele?'⚡':'🔥';bm.style.opacity=.6;}return r;};
+ // largada: distância, prêmio e botão de nitro
+ const _ini=iniciar;
+ window.iniciar=function(pil,info){
+  DIST=(info&&info.tipo==='online')?402:(S.dist||402);
+  if(info){if(info.tipo==='rapida')info.premio=[500,1000,2000,4000][dificuldade]||500;
+   if(info.tipo==='online')info.premio=1500;
+   if(info.tipo==='camp')info.premio=Math.round(info.premio*(1+.25*Math.min(S.titulos|0,8)));}
+  const r=_ini.apply(this,arguments);
+  const semNitro=pil.filter(p=>!p.bot&&!p.remoto).map(p=>p.ele||p.unico);
+  setTimeout(()=>document.querySelectorAll('.bNitro').forEach((b,i)=>{if(semNitro.length===1?semNitro[0]:semNitro[i])b.style.display='none';}),60);
+  return r;};
+ // modelo 3D: dragster próprio; todos ganham os acessórios (escada, rodinha, paraquedas)
+ const _cc=criarCarro3D;
+ window.criarCarro3D=function(c,u,cor){u=u||{};
+  if(drag(c)){const g=carroDragster(c,u,cor);try{acessoriosCarro(g,c,Object.assign({},u,{antiwheelie:1,paraquedas:1,semEscada:1}));}catch(e){}return g;}
+  const g=_cc(c,u,cor);try{acessoriosCarro(g,c,u);}catch(e){console.log('acess',e);}return g;};
+}catch(e){console.log('nucleo',e);}})();
 
 })();
