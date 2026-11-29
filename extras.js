@@ -1660,6 +1660,17 @@ obterRoom2();
 }catch(e){console.log('dragster',e);}})();
 
 
+// ================== RENAULT MÉGANE ==================
+(function(){try{
+ const cp=o=>JSON.parse(JSON.stringify(o));
+ const add=(id,base,dim,larg,mot,car)=>{DES[id]=cp(DES[base]);Object.assign(DES[id],dim);LARG[id]=larg;if(FORMA[base])FORMA[id]=cp(FORMA[base]);MOTOR[id]=mot;
+  if(LAT[base])LAT[id]=cp(LAT[base]);if(FACE[base])FACE[id]=cp(FACE[base]);if(!CARROS.some(c=>c.id===id))CARROS.push(Object.assign({id},car));};
+ add('megane','p408',{L:4.50,eixos:[.86,3.55],r:.31,cint:1.02},1.78,{cil:4,idle:800,grave:1.05},
+  {nome:'Renault Mégane 2.0 16V',ano:2010,cv:138,kg:1300,vmax:200,tipo:'sedan',cor:'#9e9e9e',red:6300});
+ add('meganers','golf',{L:4.36,eixos:[.84,3.51],r:.34,cint:1.0},1.87,{cil:4,idle:850,grave:.85,turbo:1,esportivo:1},
+  {nome:'Renault Mégane R.S. 300',ano:2019,cv:300,kg:1430,vmax:260,tipo:'hatch',cor:'#f9a825',red:6800});
+}catch(e){console.log('megane',e);}})();
+
 // ================== NÚCLEO DE REGRAS DOS CARROS ==================
 // Junta num lugar só as regras que mudam ficha, piloto, física, largada e modelo 3D:
 // troca de motor, carro elétrico, dragster, paraquedas, prêmios e distância da corrida.
