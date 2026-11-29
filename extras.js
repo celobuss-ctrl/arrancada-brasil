@@ -1355,12 +1355,25 @@ function verConvites(ps){
  for(const p of ps||[]){const c=convitePara(p);if(!c)continue;
   const chave=p.peer+'|'+c.codigo+'|'+c.t;if(LOBBY.convVisto[chave])continue;LOBBY.convVisto[chave]=1;
   if(NET.sala&&NET.codigo===c.codigo)continue;
+  if(typeof corrida!=='undefined'&&corrida&&!corrida.acabou){LOBBY.convPend={c,de:String(c.de||p.presence.nome||'Alguém').slice(0,14)};continue;} // correndo: mostra só depois da corrida
   try{navigator.vibrate&&navigator.vibrate([200,100,200]);}catch(e){}
   try{if(AC||window.AudioContext){const ac=AC||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=880;g.gain.value=.08;o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+.25);}}catch(e){}
   const m=modal('<h3>🏁 Convite para correr!</h3><p class="dica" style="margin:0 auto 12px"><b id="mxDe"></b> te chamou para uma corrida online.</p><button class="btn" id="mxAceitar">✅ ACEITAR</button>');
   m.querySelector('#mxDe').textContent=String(c.de||p.presence.nome||'Alguém').slice(0,14);
   m.querySelector('#mxAceitar').onclick=()=>aceitarConvite(c);}
 }
+
+// convite que chegou durante a corrida aparece só depois que ela termina
+setInterval(()=>{try{const P=LOBBY.convPend;if(!P)return;if(typeof corrida!=='undefined'&&corrida&&!corrida.acabou)return;
+ const res=document.getElementById('resultado'),cx=document.getElementById('resCaixa');
+ if(res&&res.style.display==='flex'&&cx){if(cx.querySelector('.convPos'))return;LOBBY.convPend=null;
+  const d=document.createElement('div');d.className='convPos';d.style.cssText='background:rgba(76,175,80,.2);border:2px solid #4caf50;border-radius:10px;padding:8px;margin:8px 0';
+  d.innerHTML='🏁 <b></b> te chamou para uma corrida online!<br><button class="btn peq" style="margin-top:6px">✅ ACEITAR</button>';d.querySelector('b').textContent=P.de;
+  d.querySelector('button').onclick=()=>{try{pararSom();document.getElementById('resultado').style.display='none';corrida=null;}catch(e){}aceitarConvite(P.c);};
+  const bt=cx.querySelector('.botoes');cx.insertBefore(d,bt||null);try{navigator.vibrate&&navigator.vibrate([200,100,200]);}catch(e){}return;}
+ LOBBY.convPend=null;try{navigator.vibrate&&navigator.vibrate([200,100,200]);}catch(e){}
+ const m=modal('<h3>🏁 Convite para correr!</h3><p class="dica" style="margin:0 auto 12px"><b id="mxDe"></b> te chamou para uma corrida online.</p><button class="btn" id="mxAceitar">✅ ACEITAR</button>');
+ m.querySelector('#mxDe').textContent=P.de;m.querySelector('#mxAceitar').onclick=()=>aceitarConvite(P.c);}catch(e){}},1000);
 const _renderOnline=renderOnline;
 window.renderOnline=function(box){_renderOnline(box);
  const d=document.createElement('div');d.className='carreira';d.innerHTML='<b>👥 Jogadores online</b><div id="listaOnline" style="margin-top:8px"></div>';
