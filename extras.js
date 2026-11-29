@@ -1,7 +1,7 @@
 // ================== EXTRAS v1.2: progresso, app, laterais, mapa ==================
 (function(){
 'use strict';
-const VERSAO='2.4';
+const VERSAO='2.5';
 const URL_APP_NOVO='https://celobuss-ctrl.github.io/arrancada-brasil/';
 const URL_JOGO=location.hostname.endsWith('github.io')?location.href.split('#')[0]:'https://claude.ai/artifact/8bkCQKBSMYVbUBwdF1BkDs';
 
@@ -699,6 +699,65 @@ window.miniatura=function(cv,c,cor){
   FOTO.espera[k].cvs.push(cv);processarFila();}catch(e){}
 };
 // ================== MAPA ==================
+
+// ================== ARQUIBANCADA REALISTA ==================
+function arquibancada(S3){
+ if(G3D.torcida){G3D.torcida.im.visible=false;G3D.torcida.ih.visible=false;}
+ const L0=-25,L1=300,FIL=7,mt=new THREE.Matrix4(),q=new THREE.Quaternion(),sc=new THREE.Vector3(),ps=new THREE.Vector3(),cc=new THREE.Color();
+ const corredor=x=>((x-L0)%25+25)%25<1.3;
+ // cadeiras
+ const cadG=new THREE.BoxGeometry(.44,.1,.4);cadG.translate(0,.05,0);const encG=new THREE.BoxGeometry(.44,.36,.06);encG.translate(0,.23,-.2);
+ const assentos=[];for(let i=0;i<FIL;i++)for(let x=L0+.6;x<L1-.4;x+=.56)if(!corredor(x))assentos.push([x,.5+i*.5,-(9+i)+.05,i]);
+ const cadM=new THREE.InstancedMesh(cadG,new THREE.MeshStandardMaterial({roughness:.6}),assentos.length),encM=new THREE.InstancedMesh(encG,new THREE.MeshStandardMaterial({roughness:.6}),assentos.length);
+ const corCad=[0x1565c0,0x1565c0,0x2e7d32,0xf9a825,0x1565c0,0x2e7d32,0x1565c0];
+ assentos.forEach((a,k)=>{mt.makeTranslation(a[0],a[1],a[2]);cadM.setMatrixAt(k,mt);encM.setMatrixAt(k,mt);cc.setHex(corCad[a[3]]).convertSRGBToLinear();cadM.setColorAt(k,cc);encM.setColorAt(k,cc);});
+ S3.add(cadM);S3.add(encM);
+ // escadas dos corredores (faixa amarela na borda dos degraus)
+ const amarelo=new THREE.MeshStandardMaterial({color:0xfdd835,roughness:.6});
+ for(let x=L0;x<L1;x+=25)for(let i=0;i<FIL;i++){const m=caixa(1.2,.04,.06,amarelo,x+.65,.52+i*.5,-(8.52+i));m.castShadow=false;S3.add(m);}
+ // grade na frente
+ const metal=new THREE.MeshStandardMaterial({color:0xb0b5bb,metalness:.8,roughness:.3});
+ const tubo=new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,L1-L0,8),metal);tubo.rotation.z=Math.PI/2;tubo.position.set((L0+L1)/2,1.05,-8.45);S3.add(tubo);
+ const tubo2=tubo.clone();tubo2.position.y=.75;S3.add(tubo2);
+ const posteG=new THREE.CylinderGeometry(.03,.03,1.05,6);posteG.translate(0,.525,0);const nP=Math.floor((L1-L0)/2.5);
+ const postes=new THREE.InstancedMesh(posteG,metal,nP);for(let k=0;k<nP;k++){mt.makeTranslation(L0+k*2.5,0,-8.45);postes.setMatrixAt(k,mt);}S3.add(postes);
+ // torcedores: corpo, cabeça e braços
+ const corpoG=new THREE.CylinderGeometry(.15,.19,.52,7);corpoG.translate(0,.26,0);
+ const cabG=new THREE.SphereGeometry(.12,8,6);cabG.translate(0,.64,0);
+ const pernaG=new THREE.BoxGeometry(.3,.12,.34);pernaG.translate(0,.06,.12);
+ const bracoG=new THREE.BoxGeometry(.07,.42,.07);bracoG.translate(0,.21,0);
+ const pessoas=[];for(const a of assentos)if(Math.random()<.78)pessoas.push({x:a[0]+(Math.random()-.5)*.08,y:a[1]+.1,z:a[2]+.02,pe:Math.random()<.22,
+   bracos:Math.random()<.35,fase:Math.random()*6.28,alt:.92+Math.random()*.16});
+ const n=pessoas.length;
+ const corpos=new THREE.InstancedMesh(corpoG,new THREE.MeshStandardMaterial({roughness:.8}),n);
+ const cabecas=new THREE.InstancedMesh(cabG,new THREE.MeshStandardMaterial({roughness:.7}),n);
+ const pernas=new THREE.InstancedMesh(pernaG,new THREE.MeshStandardMaterial({color:0x2b3a55,roughness:.9}),n);
+ const nb=pessoas.filter(p=>p.bracos).length*2;const bracos=new THREE.InstancedMesh(bracoG,new THREE.MeshStandardMaterial({roughness:.8}),Math.max(1,nb));
+ const camisas=[0xfdd835,0xfdd835,0x2e7d32,0x2e7d32,0x1565c0,0xffffff,0xe53935,0x212121,0xfb8c00,0x8e24aa,0x00897b,0xf06292];
+ const peles=[0xf1c27d,0xe0ac69,0xc68642,0x8d5524,0x5c3a21,0xffdbac];
+ pessoas.forEach((p,k)=>{p.cam=camisas[Math.floor(Math.random()*camisas.length)];cc.setHex(p.cam).convertSRGBToLinear();corpos.setColorAt(k,cc);
+  p.pel=peles[Math.floor(Math.random()*peles.length)];cc.setHex(p.pel).convertSRGBToLinear();cabecas.setColorAt(k,cc);});
+ let kb=0;pessoas.forEach(p=>{if(!p.bracos)return;p.kb=kb;cc.setHex(p.cam).convertSRGBToLinear();bracos.setColorAt(kb,cc);bracos.setColorAt(kb+1,cc);kb+=2;});
+ [corpos,cabecas,pernas,bracos].forEach(m=>{m.castShadow=false;m.receiveShadow=false;S3.add(m);});
+ const T={pessoas,corpos,cabecas,pernas,bracos,ini:0};G3D.torcida2=T;
+ posicionarTorcida(T,0,0,true);
+ // faixas penduradas no teto
+ const faixas=[['VAI BRASIL!','#009c3b','#ffdf00'],['ARRANCADA BRASIL','#111','#ffd23f'],['400 METROS','#c62828','#fff'],['ACELERA!','#1565c0','#fff']];
+ faixas.forEach((f,i)=>{const t=texCanvas(512,96,(c,w,h)=>{c.fillStyle=f[1];c.fillRect(0,0,w,h);c.fillStyle=f[2];c.font='900 58px sans-serif';c.textAlign='center';c.fillText(f[0],w/2,70,490);});
+  for(let x=10+i*75;x<L1;x+=300){const m=new THREE.Mesh(new THREE.PlaneGeometry(8,1.5),new THREE.MeshStandardMaterial({map:t,roughness:.8,side:THREE.DoubleSide}));m.position.set(x,5.7,-8.1);S3.add(m);}});
+}
+function posicionarTorcida(T,t,anima,tudo){
+ const mt=new THREE.Matrix4(),ps=T.pessoas,n=ps.length,lote=tudo?n:Math.min(n,700);
+ for(let j=0;j<lote;j++){const k=(T.ini+j)%n,p=ps[k];
+  const pulo=anima>0?Math.max(0,Math.sin(t*9+p.fase))*.22*anima:(p.pe?0:0);
+  const y=p.y+(p.pe?.38:0)+pulo,s=p.alt;
+  mt.makeScale(s,s,s).setPosition(p.x,y,p.z);T.corpos.setMatrixAt(k,mt);T.cabecas.setMatrixAt(k,mt);
+  mt.makeTranslation(p.x,p.y+(p.pe?0:0),p.z+(p.pe?-.1:0));if(p.pe)mt.makeScale(1,3.2,1).setPosition(p.x,p.y,p.z);T.pernas.setMatrixAt(k,mt);
+  if(p.bracos){const ang=anima>0?.25+Math.sin(t*12+p.fase)*.35:.3;
+   for(const sd of [-1,1]){const m2=new THREE.Matrix4().makeRotationZ(sd*ang);m2.setPosition(p.x+sd*.17*s,y+.42*s,p.z);T.bracos.setMatrixAt(p.kb+(sd>0?1:0),m2);}}}
+ T.ini=(T.ini+lote)%n;
+ [T.corpos,T.cabecas,T.pernas,T.bracos].forEach(m=>m.instanceMatrix.needsUpdate=true);
+}
 function bandeiraBR(c,w,h){c.fillStyle='#009c3b';c.fillRect(0,0,w,h);c.fillStyle='#ffdf00';c.beginPath();c.moveTo(w*.08,h/2);c.lineTo(w/2,h*.1);c.lineTo(w*.92,h/2);c.lineTo(w/2,h*.9);c.closePath();c.fill();
  c.fillStyle='#002776';c.beginPath();c.arc(w/2,h/2,h*.25,0,7);c.fill();c.strokeStyle='#fff';c.lineWidth=h*.035;c.beginPath();c.arc(w/2,h*.78,h*.4,-2.1,-1.05);c.stroke();}
 function texto(c,t,x,y,tam,cor,al){c.fillStyle=cor;c.font=`900 ${tam}px system-ui,sans-serif`;c.textAlign=al||'center';c.fillText(t,x,y);}
@@ -707,6 +766,7 @@ function melhorarMapa(S3){
  const plano=(lx,lz,mat,x,y,z)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(lx,lz),mat);m.rotation.x=-Math.PI/2;m.position.set(x,y,z);m.receiveShadow=true;S3.add(m);return m;};
  const bloco=(sx,sy,sz,mat,x,y,z)=>{const m=caixa(sx,sy,sz,mat,x,y,z);m.castShadow=false;S3.add(m);return m;};
  const cor=h=>new THREE.MeshStandardMaterial({color:h,roughness:.7});
+ try{arquibancada(S3);}catch(e){console.log('arquibancada',e);}
  // pista de concreto na largada (como nas pistas de verdade)
  const conc=new THREE.MeshStandardMaterial({roughness:.8,map:texCanvas(256,256,(c,w,h)=>{ruido(c,w,h,'#8d8b86',32,5000,2);
   c.strokeStyle='rgba(0,0,0,.3)';c.lineWidth=2;c.beginPath();c.moveTo(1,0);c.lineTo(1,h);c.stroke();c.beginPath();c.moveTo(0,h/2);c.lineTo(w,h/2);c.stroke();},[12,1])});
@@ -770,6 +830,7 @@ const _criarCena=criarCena;
 window.criarCena=function(r){const S3=_criarCena(r);try{melhorarMapa(S3);}catch(e){console.log('mapa',e);}return S3;};
 const _atualizar3D=atualizar3D;
 window.atualizar3D=function(C,dt){_atualizar3D(C,dt);
+ try{if(G3D.torcida2){const tv=C.t-C.tVerde;const anima=(tv>0&&tv<6)||C.acabou?1:(C.fase==='pre'?.25:0);if(anima||G3D.torcida2.animando){posicionarTorcida(G3D.torcida2,C.t,anima,false);G3D.torcida2.animando=anima>0;}}}catch(e){}
  try{if(G3D.bandeiras)G3D.bandeiras.forEach((f,i)=>{f.rotation.y=Math.sin(C.t*2.6+i*.9)*.35;});
   const agora=performance.now();if(G3D.placar&&agora-G3D.placar.ult>150){G3D.placar.ult=agora;desenharPlacar(C);}}catch(e){}};
 
@@ -813,7 +874,7 @@ function carregarScript(src){return new Promise((res,rej)=>{const e=document.cre
 let mqttLib=null;
 function obterMqtt(){if(window.mqtt&&window.mqtt.connect)return Promise.resolve(window.mqtt);
  if(!mqttLib)mqttLib=carregarScript('https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js').then(()=>window.mqtt||null).catch(()=>{mqttLib=null;return null;});return mqttLib;}
-const BROKERS=['wss://broker.hivemq.com:8884/mqtt','wss://broker.emqx.io:8084/mqtt','wss://test.mosquitto.org:8081'];
+const BROKERS=window.ARRANCADA_BROKERS||['wss://broker.hivemq.com:8884/mqtt','wss://broker.emqx.io:8084/mqtt','wss://test.mosquitto.org:8081'];
 function salaMqtt(codigo){return new Promise(async(res,rej)=>{
  const lib=await obterMqtt();if(!lib||!lib.connect){rej({type:'nao-carregou'});return;}
  const eu='m'+Math.random().toString(36).slice(2,10),base='arrancadabr/v2/'+codigo+'/p/';
