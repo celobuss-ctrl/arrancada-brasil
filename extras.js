@@ -1,7 +1,7 @@
 // ================== EXTRAS v1.2: progresso, app, laterais, mapa ==================
 (function(){
 'use strict';
-const VERSAO='3.7';
+const VERSAO='3.8';
 const URL_APP_NOVO='https://celobuss-ctrl.github.io/arrancada-brasil/';
 const URL_JOGO=location.hostname.endsWith('github.io')?location.href.split('#')[0]:'https://claude.ai/artifact/8bkCQKBSMYVbUBwdF1BkDs';
 
@@ -1134,7 +1134,14 @@ function desenharPlacar(C){
  P.tex.needsUpdate=true;
 }
 const _criarCena=criarCena;
-window.criarCena=function(r){const S3=_criarCena(r);try{melhorarMapa(S3);}catch(e){console.log('mapa',e);}return S3;};
+window.criarCena=function(r){const S3=_criarCena(r);try{melhorarMapa(S3);}catch(e){console.log('mapa',e);}try{esticarPista(S3);}catch(e){console.log('pista',e);}return S3;};
+function esticarPista(S3){if(DIST<=450)return;const fim=DIST+200,esc=(fim+100)/660;
+ S3.traverse(o=>{if(!o.isMesh||!o.geometry||!o.geometry.parameters)return;const g=o.geometry.parameters;
+  const ajusta=m=>{if(m&&m.map){m.map=m.map.clone();m.map.needsUpdate=true;m.map.repeat.x*=esc;}};
+  if(o.geometry.type==='PlaneGeometry'&&g.width===660){o.scale.x=esc;o.position.x=(fim-100)/2;ajusta(o.material);}
+  else if(o.geometry.type==='BoxGeometry'&&g.width===660){o.scale.x=esc;o.position.x=(fim-100)/2;(Array.isArray(o.material)?o.material:[o.material]).forEach(ajusta);}
+  else if(o.geometry.type==='PlaneGeometry'&&g.width===2600){o.scale.x=(fim+700)/2600;o.position.x=(fim-700)/2;ajusta(o.material);}});
+ if(S3.fog)S3.fog.far=Math.max(S3.fog.far,1200);}
 const _atualizar3D=atualizar3D;
 window.atualizar3D=function(C,dt){_atualizar3D(C,dt);
  // rodas: em alta velocidade a roda dá quase uma volta por quadro e parece parada (efeito estroboscópico); limita o giro visível por quadro
@@ -1390,5 +1397,112 @@ obterRoom2();
   const v=S.titulos|0;if(!v)return;
   document.querySelectorAll('.carreira small').forEach(s=>{if(/Prêmio:/.test(s.textContent)&&!s.dataset.b){s.dataset.b=1;const rv=RIVAIS[S.fase%RIVAIS.length];s.textContent='Prêmio: '+fmt(Math.round(rv.premio*(1+.25*Math.min(v,8))))+' (👑 '+v+'x campeão)';}});}catch(e){}};
 }catch(e){console.log('premios',e);}})();
+
+
+// ================== TROCA DE MOTOR + SONS FIÉIS + DISTÂNCIA ==================
+(function(){try{
+ // ---- perfil de som de cada motor ----
+ const TIPO={seal:'ele',dolphin:'ele',audiq8:'ele',geely:'ele',
+  maverick:'v8x',camaro:'v8x',charger:'v8x',mustang:'v8x',challenger:'v8x',gto:'v8x',c63:'v8x',jaguar:'v8x',ferrari:'v8f'};
+ const tipoDe=id=>{if(TIPO[id])return TIPO[id];const M=MOTOR[id]||{};if(M.cil===3)return 'c3';if(M.cil===5)return 'c5';if(M.boxer)return 'box';if(M.cil===6)return 'c6';return 'c4';};
+ window.tipoMotor=tipoDe;
+ const NOME_T={ele:'Elétrico',v8x:'V8',v8f:'V8 esportivo',c3:'3 cilindros',c5:'5 cilindros',box:'Boxer',c6:'6 cilindros',c4:'4 cilindros'};
+ const descMotor=id=>{const c=CARROS.find(x=>x.id===id),M=MOTOR[id]||{},t=tipoDe(id);
+  return (t==='box'?'Boxer '+(M.cil||4)+' cil.':NOME_T[t])+(M.turbo&&t!=='ele'?' turbo':'')+' · '+c.cv+' cv';};
+ // ---- troca de motor: o carro passa a usar potência, giro e som do doador ----
+ const doador=(c,u)=>{const id=u&&u.motorDe;if(!id||id===c.id)return null;return CARROS.find(x=>x.id===id)||null;};
+ const comMotor=(c,u)=>{const d=doador(c,u);if(!d||c.motorDe)return c;
+  const kg=Math.max(c.kg*.75,c.kg+(d.kg-c.kg)*.18);
+  return Object.assign({},c,{cv:d.cv,red:d.red||c.red,kg,vmax:c.vmax*Math.cbrt(d.cv/c.cv),motorDe:d.id});};
+ const _statsM=stats;window.stats=function(c,u){return _statsM(comMotor(c,u),u);};
+ const _novoM=novoPiloto;window.novoPiloto=function(c,u,nome,bot,hab){const p=_novoM(c,u,nome,bot,hab);try{const c2=comMotor(c,u);if(c2!==c)p.c=c2;}catch(e){}return p;};
+ const idSom=p=>p.c.motorDe||p.c.id;
+ // ---- som ----
+ const _iniSom=iniciarSom;
+ window.iniciarSom=function(P){
+  const guard={};try{P.forEach(p=>{if(p.c.motorDe&&MOTOR[p.c.motorDe]){guard[p.c.id]=MOTOR[p.c.id];MOTOR[p.c.id]=MOTOR[p.c.motorDe];}});}catch(e){}
+  _iniSom(P);
+  for(const k in guard){if(guard[k]===undefined)delete MOTOR[k];else MOTOR[k]=guard[k];}
+  try{if(!AC||!motores.length)return;
+   motores.forEach(m=>{const t=tipoDe(idSom(m.p));m.tipo=t;
+    if(t==='ele'){ // motor elétrico: sem explosões, só o zumbido do motor e do inversor
+     try{m.corpo.disconnect();}catch(e){}try{m.ng.disconnect();}catch(e){}if(m.tG)try{m.tG.disconnect();}catch(e){}
+     const mk=(tipo,g)=>{const o=AC.createOscillator();o.type=tipo;const gg=AC.createGain();gg.gain.value=g;o.connect(gg);gg.connect(m.saida);o.start();m.stop.push(o);return{o,g:gg};};
+     m.e1=mk('sine',.55);m.e2=mk('sine',.18);m.e3=mk('triangle',.35);
+     const s=mk('sawtooth',0);const bp=AC.createBiquadFilter();bp.type='bandpass';bp.Q.value=9;s.g.disconnect();s.g.connect(bp);bp.connect(m.saida);m.e4=s;m.e4bp=bp;
+     m.turbo=false;m.esp=false;
+    }else if(t==='v8x'||t==='c5'||t==='c3'||t==='v8f'){ // ronco característico: V8 americano "borbulha", 5 cil. "uiva", 3 cil. "bate"
+     const o=AC.createOscillator();o.type=t==='v8f'?'square':'sawtooth';const g=AC.createGain();g.gain.value={v8x:.55,c5:.3,c3:.32,v8f:.22}[t];
+     o.connect(g);g.connect(m.lp);o.start();m.stop.push(o);m.x1=o;m.x1g=g;
+     if(t==='v8x'){const l=AC.createOscillator(),lg=AC.createGain();l.type='sine';lg.gain.value=.28;l.connect(lg);lg.connect(m.corpo.gain);l.start();m.stop.push(l);m.x2=l;}
+    }});
+  }catch(e){console.log('som',e);}};
+ const _atuSom=atualizarSom;
+ window.atualizarSom=function(C){_atuSom(C);try{if(!AC)return;const t=AC.currentTime;
+  for(const m of motores){const p=m.p,M=m.M;if(!m.tipo)continue;
+   if(m.tipo==='ele'){const v=Math.max(0,p.v),cor=p.largou&&p.fim===null&&!p.queimou;const thr=cor?1:(!p.largou?Math.min(1,p.rpm):.15);
+    const f=90+v*26;m.e1.o.frequency.setTargetAtTime(f,t,.03);m.e2.o.frequency.setTargetAtTime(f*2.97,t,.03);m.e3.o.frequency.setTargetAtTime(45+v*4.5,t,.05);
+    m.e1.g.gain.setTargetAtTime(.25+.45*thr,t,.05);m.e2.g.gain.setTargetAtTime(.05+.15*thr*Math.min(1,v/25),t,.05);
+    m.e4.o.frequency.setTargetAtTime(1800+v*30,t,.05);m.e4bp.frequency.setTargetAtTime(5200-Math.min(v,60)*25,t,.05);m.e4.g.gain.setTargetAtTime(thr*.05*Math.max(0,1-v/40),t,.05);
+    m.saida.gain.setTargetAtTime(p.queimou?0:m.vol*(.35+.5*thr)*(p.fim!==null?.5:1),t,.04);continue;}
+   if(m.x1){const rpmAbs=Math.max(M.idle,p.rpm*p.c.red),f=rpmAbs/60*M.cil/2*M.grave;
+    const k={v8x:.25,c5:.4,c3:.667,v8f:2}[m.tipo];m.x1.frequency.setTargetAtTime(f*k,t,.02);if(m.x2)m.x2.frequency.setTargetAtTime(f*.125,t,.03);}
+  }}catch(e){}};
+ const _troca=somTroca;window.somTroca=function(p){try{const m=motores.find(m=>m.p===p);if(m&&m.tipo==='ele')return;}catch(e){}return _troca(p);};
+
+ // ---- carro elétrico: sem marcha e sem nitro, força cheia desde o zero ----
+ const eEle=(c,u)=>tipoDe((u&&u.motorDe&&u.motorDe!==c.id)?u.motorDe:c.id)==='ele';
+ window.ehEletrico=eEle;
+ const _statsE=stats;window.stats=function(c,u){const st=_statsE(c,u);try{if(eEle(c,u))st.nitro=0;}catch(e){}return st;};
+ const _novoE=novoPiloto;window.novoPiloto=function(c,u,nome,bot,hab){const p=_novoE(c,u,nome,bot,hab);try{if(eEle(c,u)){p.ele=1;p.nitroRest=0;p.g=RAZOES.length-1;}}catch(e){}return p;};
+ const _passo=passo;
+ window.passo=function(p,dt,t){if(!p.ele||!p.largou||p.fim!==null)return _passo(p,dt,t);
+  const st=p.st,vb=st.vtop*.5;p.g=RAZOES.length-1;p.troca=0;let F=0;
+  let P=st.pw*st.eff*Math.min(1,Math.max(p.v,2)/vb)*(p.v>st.vtop*.97?.2:1);if(p.bonus>0){P*=1.08;p.bonus-=dt;}
+  const fT=st.grip*st.m*9.81*.6,fM=P/Math.max(p.v,2);if(fM>fT){F=fT;p.patinou=.1;}else F=fM;
+  F-=st.k*p.v*p.v+.012*st.m*9.81;p.v=Math.max(0,p.v+F/st.m*dt);p.x+=p.v*dt;
+  p.rpm+=(Math.min(1,.15+p.v/st.vtop)-p.rpm)*Math.min(1,dt*10);
+  p.giro+=p.v*dt/DES[p.c.id].r;if(p.patinou>0)p.patinou-=dt;p.vmaxAtingida=Math.max(p.vmaxAtingida,p.v);
+  if(p.x>=DIST){p.fim=t-corrida.tVerde;}};
+ const _trocar=trocar;window.trocar=function(p){if(p&&p.ele)return;return _trocar.apply(this,arguments);};
+ const _acao=acaoMarcha;window.acaoMarcha=function(p,bm){const r=_acao.apply(this,arguments);try{if(p.ele&&p.largou&&bm){bm.innerHTML='⚡';bm.style.opacity=.6;}}catch(e){}return r;};
+ const _iniE=iniciar;window.iniciar=function(pil){const r=_iniE.apply(this,arguments);
+  try{const ele=pil.filter(p=>!p.bot&&!p.remoto).map(p=>p.ele);setTimeout(()=>{const bn=document.querySelectorAll('.bNitro');
+   // um botão de nitro por jogador local, na mesma ordem
+   bn.forEach((b,i)=>{if(ele.length===1?ele[0]:ele[i])b.style.display='none';});},60);}catch(e){}return r;};
+ // ---- tela de troca de motor ----
+ const precoMotor=d=>Math.max(1500,Math.round(d.cv*55/100)*100);
+ window.abrirTrocaMotor=function(){const c=carro(S.sel),u=dadosCarro(S.sel),atual=u.motorDe&&u.motorDe!==c.id?u.motorDe:c.id;
+  u.motoresComprados=u.motoresComprados||{};
+  const lista=CARROS.slice().sort((a,b)=>a.cv-b.cv).map(d=>{const orig=d.id===c.id,inst=d.id===atual,comprado=orig||u.motoresComprados[d.id],pr=precoMotor(d);
+   return `<div style="display:flex;align-items:center;gap:8px;padding:7px 4px;border-bottom:1px solid rgba(255,255,255,.08);${inst?'background:rgba(76,175,80,.18);border-radius:8px':''}">
+    <div style="flex:1;text-align:left"><b>${orig?'Original — ':''}Motor do ${esc(d.nome.replace(' ⭐ 3D real',''))}</b><br><small style="opacity:.75">${descMotor(d.id)}</small></div>
+    <button class="btn peq ${inst?'cinza':(comprado||S.grana>=pr?'':'cinza')}" onclick="instalarMotor('${d.id}')">${inst?'✔ Instalado':(comprado?'Instalar':fmt(pr))}</button></div>`;}).join('');
+  modal(`<h3 style="margin:0 0 4px">🔧 Troca de motor — ${esc(c.nome.replace(' ⭐ 3D real',''))}</h3><small>Coloque o motor de qualquer carro no seu. Muda a potência, o giro e o ronco.<br>As peças (turbo, motor, nitro...) continuam valendo.</small>
+   <div style="max-height:55vh;overflow:auto;margin-top:8px">${lista}</div>`);};
+ window.instalarMotor=function(id){const c=carro(S.sel),u=dadosCarro(S.sel);u.motoresComprados=u.motoresComprados||{};
+  const d=CARROS.find(x=>x.id===id);if(!d)return;
+  if(id!==c.id&&!u.motoresComprados[id]){const pr=precoMotor(d);if(S.grana<pr){alertaM('Sem grana! Precisa de '+fmt(pr));return;}S.grana-=pr;u.motoresComprados[id]=1;}
+  u.motorDe=id===c.id?null:id;salvar();renderGaragem();abrirTrocaMotor();};
+ const alertaM=t=>{const b=document.querySelector('#modalX h3');if(b){const o=b.textContent;b.textContent='💸 '+t;setTimeout(()=>{b.textContent=o;},1500);}};
+ const _rgM=renderGaragem;
+ window.renderGaragem=function(){_rgM.apply(this,arguments);try{const ups=document.getElementById('ups');if(!ups)return;
+  const c=carro(S.sel),u=dadosCarro(S.sel),d=doador(c,u);let box=document.getElementById('trocaMotorBox');
+  if(!box){box=document.createElement('div');box.id='trocaMotorBox';box.className='up';ups.parentNode.insertBefore(box,ups);}
+  box.innerHTML=`<div class="ico">🔩</div><div class="info"><b>Motor: ${d?'do '+esc(d.nome.replace(' ⭐ 3D real','')):'original'}</b><br><small style="opacity:.7">${descMotor(d?d.id:c.id)}</small></div><button class="btn peq amarelo" onclick="abrirTrocaMotor()">Trocar</button>`;}catch(e){console.log('motor',e);}};
+
+ // ---- distância da corrida: 200 m, 402 m ou 1 milha ----
+ const DISTS=[[201,'200 m'],[402,'402 m'],[1609,'1 milha']];
+ const _iniD=iniciar;
+ window.iniciar=function(pil,info){try{DIST=(info&&info.tipo==='online')?402:(S.dist||402);}catch(e){}return _iniD.apply(this,arguments);};
+ const _mont=montar3D;
+ window.montar3D=function(P){try{if(G3D.ok&&(G3D.distCena||402)!==DIST){G3D.carros=null;G3D.cena=criarCena(G3D.r);G3D.distCena=DIST;G3D.camInit=false;try{G3D.r.shadowMap.needsUpdate=true;}catch(e){}}}catch(e){console.log('dist',e);}return _mont.apply(this,arguments);};
+ window.escolherDist=function(d){S.dist=d;salvar();renderModo();};
+ const _rmD=renderModo;
+ window.renderModo=function(){_rmD.apply(this,arguments);try{if(modoAtual==='online')return;const box=document.getElementById('conteudoModo');if(!box||box.querySelector('.distSel'))return;
+  const el=document.createElement('div');el.className='distSel carreira';el.style.marginBottom='10px';
+  el.innerHTML='<b>📏 Distância da corrida</b><div class="dif" style="margin-top:8px">'+DISTS.map(([d,n])=>`<button class="btn peq ${(S.dist||402)===d?'sel':'cinza'}" onclick="escolherDist(${d})">${n}</button>`).join(' ')+'</div>';
+  box.insertBefore(el,box.firstChild);}catch(e){}};
+}catch(e){console.log('motor/dist',e);}})();
 
 })();

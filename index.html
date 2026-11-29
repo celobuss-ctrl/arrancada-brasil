@@ -141,7 +141,7 @@ const UPS=[
 ];
 const CORES=['#c0392b','#e67e22','#f1c40f','#27ae60','#16a085','#3a7bd5','#1b2631','#8e44ad','#ff5fa2','#eeeeee','#9aa4ad','#1a1a1a','#7b1e1e','#00e5ff'];
 const RAZOES=[0.3,0.5,0.68,0.85,1.0];
-const DIST=402;
+let DIST=402;
 
 // ================== SALVAMENTO ==================
 let S={grana:800,sel:'p408',carros:{},sel2:'p307',fase:0};
@@ -1323,7 +1323,7 @@ function loop(agora){
    if(!p.queimou)passo(p,h,C.t);}
   if(!C.acabou&&C.pilotos.every(p=>p.fim!==null))terminarSeTodos();
   // segurança: se humano não larga em 8s após verde
-  if(!C.acabou&&C.fase==='verde'&&C.t-C.tVerde>25){C.pilotos.forEach(p=>{if(p.fim===null)p.fim=Infinity});terminarSeTodos();}
+  if(!C.acabou&&C.fase==='verde'&&C.t-C.tVerde>(DIST>500?90:25)){C.pilotos.forEach(p=>{if(p.fim===null)p.fim=Infinity});terminarSeTodos();}
  }
  C.pilotos.forEach(p=>{if(p.remoto)aplicarRede(p,dt);});enviarEstado(C);
  if(!C.acabou&&(C.pilotos.some(p=>p.queimou)||C.pilotos.every(p=>p.fim!==null)))terminarSeTodos();
