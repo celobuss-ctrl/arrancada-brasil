@@ -1,7 +1,7 @@
 // ================== EXTRAS v1.2: progresso, app, laterais, mapa ==================
 (function(){
 'use strict';
-const VERSAO='2.9';
+const VERSAO='3.0';
 const URL_APP_NOVO='https://celobuss-ctrl.github.io/arrancada-brasil/';
 const URL_JOGO=location.hostname.endsWith('github.io')?location.href.split('#')[0]:'https://claude.ai/artifact/8bkCQKBSMYVbUBwdF1BkDs';
 
@@ -954,7 +954,7 @@ window.criarSala=async function(){
    const chegou=(k,r)=>{res[k]=r;
     if(r.sala){if(acabou&&!entrou){try{r.sala.leave();}catch(e){}}
      else{combo.add(r.sala);
-      if(!entrou){entrou=true;entrar(c,true,combo).then(()=>msgNet('🟢 Corrida aberta. Esperando o outro celular...'+diag(res.rs,res.pr,res.ms)));done();}
+      if(!entrou){entrou=true;entrar(c,true,combo).then(()=>{msgNet('🟢 Corrida aberta. Esperando o outro celular...'+diag(res.rs,res.pr,res.ms));try{presencaLobby();}catch(e){}});done();}
       else if(NET.sala===combo)msgNet('🟢 Corrida aberta. Esperando o outro celular...'+diag(res.rs,res.pr,res.ms));}}
     if(--pend===0)done();};
    tentarRoom(c).then(r=>chegou('rs',r));tentarPeer(c,true).then(r=>chegou('pr',r));tentarMqtt(c).then(r=>chegou('ms',r));
@@ -993,7 +993,8 @@ async function entrarLobby(){
 }
 function presencaLobby(extra){if(!LOBBY.sala)return;
  const ocupado=!!(corrida&&corrida.info&&corrida.info.tipo==='online');
- LOBBY.sala.presence(Object.assign({nome:apelido(),carro:S.sel,ocupado},extra||{})).catch(()=>{});}
+ const aberta=!ocupado&&NET.sala&&NET.host&&oponentes().length===0?NET.codigo:null;
+ LOBBY.sala.presence(Object.assign({nome:apelido(),carro:S.sel,ocupado,aberta},extra||{})).catch(()=>{});}
 function jogadoresOnline(){if(!LOBBY.sala)return[];
  return LOBBY.sala.peers().filter(p=>!p.sameTab&&p.presence&&typeof p.presence.nome==='string');}
 function desenharLobby(){
@@ -1003,13 +1004,15 @@ function desenharLobby(){
  const js=jogadoresOnline();
  if(!js.length){el.innerHTML='<small>Ninguém online agora. Quando alguém abrir o jogo, aparece aqui.</small><div style="margin-top:8px;opacity:.6;font-size:12px"></div>';el.lastChild.textContent='Você aparece como: '+apelido()+' ✅';return;}
  el.innerHTML='';
- js.sort((x,y)=>(convitePara(y)?1:0)-(convitePara(x)?1:0));
+ const peso=p=>convitePara(p)?2:(p.presence.aberta?1:0);js.sort((x,y)=>peso(y)-peso(x));
  js.forEach(p=>{const c=CARROS.find(c=>c.id===p.presence.carro);const d=document.createElement('div');const cv=convitePara(p);
   d.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px 0';
   const t=document.createElement('span');t.style.textAlign='left';t.innerHTML='🟢 <b></b> <small></small>';
   t.querySelector('b').textContent=String(p.presence.nome).slice(0,14);t.querySelector('small').textContent=(c?c.nome:'')+(p.presence.ocupado?' · correndo':'');
   const b=document.createElement('button');b.className='btn peq amarelo';b.textContent='Convidar';b.disabled=!!p.presence.ocupado;if(b.disabled)b.style.opacity=.5;
   b.onclick=()=>convidar(p.peer,b);
+  const ab=p.presence.aberta;
+  if(!cv&&typeof ab==='string'&&/^\d{4}$/.test(ab)&&!(NET.sala&&NET.codigo===ab)){t.querySelector('small').textContent='🏁 Desafio aberto!';b.textContent='🏁 Entrar';b.className='btn peq';b.disabled=false;b.style.opacity=1;b.onclick=()=>aceitarConvite({codigo:ab});d.style.background='#1f3a4d';d.style.borderRadius='10px';d.style.padding='4px 6px';}
   if(cv){t.querySelector('small').textContent='📨 te convidou!';b.textContent='✅ Aceitar';b.className='btn peq';b.disabled=false;b.style.opacity=1;b.onclick=()=>aceitarConvite(cv);d.style.background='#2e4d2e';d.style.borderRadius='10px';d.style.padding='4px 6px';}
   d.appendChild(t);d.appendChild(b);el.appendChild(d);});
  const st=document.createElement('div');st.style.cssText='margin-top:8px;opacity:.6;font-size:12px';st.textContent='Você aparece como: '+apelido()+' ✅';el.appendChild(st);
