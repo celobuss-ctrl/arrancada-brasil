@@ -1,0 +1,49 @@
+plastic_black_gloss      17552 cor 0.01,0.01,0.01   | -0.01,0.00,0.01 tam 0.00x0.01x0.01 ; 0.01,0.00,0.01 tam 0.00x0.01x0.01 ; -0.01,0.00,-0.01 tam 0.00x0.01x0.01
+body_livery_metal_damage   15489 cor 0.91,0.99,1.00   | -0.01,0.01,0.00 tam 0.00x0.00x0.00 ; -0.01,0.01,0.00 tam 0.00x0.01x0.01 ; -0.01,0.01,0.00 tam 0.00x0.01x0.01
+plastic_black_textured_fine    9686 cor 0.03,0.03,0.03   | -0.01,0.01,0.02 tam 0.00x0.00x0.00 ; 0.01,0.01,0.02 tam 0.00x0.00x0.00 ; 0.00,0.01,0.00 tam 0.00x0.00x0.00
+paint_satin_black         7508 cor 0.04,0.03,0.04   | -0.00,0.01,0.01 tam 0.01x0.00x0.00 ; -0.01,0.01,-0.02 tam 0.00x0.00x0.00 ; 0.01,0.01,-0.02 tam 0.00x0.00x0.00
+metal_aluminium_smooth    6713 cor 0.34,0.35,0.37   | 0.00,0.01,0.00 tam 0.00x0.00x0.00 ; 0.00,0.00,0.01 tam 0.00x0.00x0.00 ; 0.00,0.00,0.01 tam 0.00x0.00x0.00
+paint_colour              6578 cor 0.54,0.00,0.00   | -0.01,0.00,0.01 tam 0.00x0.00x0.00 ; 0.01,0.00,0.01 tam 0.00x0.00x0.00 ; -0.01,0.00,-0.01 tam 0.00x0.00x0.00
+fabric_suede_coloured     5676 cor 0.01,0.01,0.01   | -0.00,0.01,-0.00 tam 0.01x0.00x0.01 ; 0.00,0.01,0.00 tam 0.00x0.00x0.00 ; 0.00,0.01,-0.00 tam 0.01x0.01x0.03
+tyre_generic              2330 cor 0.01,0.01,0.01   | -0.01,0.00,0.01 tam 0.00x0.01x0.01 ; 0.01,0.00,0.01 tam 0.00x0.01x0.01 ; -0.01,0.00,-0.01 tam 0.00x0.01x0.01
+plastic_coloured_textured1    2169 cor 0.30,0.30,0.30   | 0.00,0.01,0.00 tam 0.01x0.00x0.00 ; -0.01,0.01,0.00 tam 0.00x0.00x0.00 ; 0.01,0.01,0.00 tam 0.00x0.00x0.00
+metal_chrome              2011 cor 0.95,0.96,0.97   | -0.01,0.01,0.02 tam 0.00x0.00x0.00 ; 0.01,0.01,0.02 tam 0.00x0.00x0.00 ; 0.00,0.00,-0.00 tam 0.01x0.00x0.00
+carbon_2step_matt         1981 cor 1.00,1.00,1.00 tex  | 0.00,0.01,0.00 tam 0.00x0.00x0.00 ; -0.00,0.01,-0.00 tam 0.01x0.00x0.00 ; 0.00,0.01,-0.00 tam 0.01x0.00x0.02
+body_black_gloss_carbon_damage_nossr    1702 cor 0.00,0.00,0.00   | 0.00,0.00,0.02 tam 0.01x0.00x0.00
+anisotropic_disc_steel_damage_l    1622 cor 0.95,0.95,0.95   | -0.01,0.00,0.01 tam 0.00x0.01x0.01 ; 0.01,0.00,0.01 tam 0.00x0.01x0.01 ; -0.01,0.00,-0.01 tam 0.00x0.01x0.01
+rubber_black              1504 cor 0.01,0.01,0.01   | -0.00,0.01,0.01 tam 0.01x0.00x0.00 ; 0.00,0.00,0.00 tam 0.00x0.00x0.00 ; -0.01,0.00,0.01 tam 0.01x0.00x0.00
+light_shader_under_colour    1487 cor 1.00,1.00,1.00 tex  | -0.01,0.01,0.02 tam 0.00x0.00x0.00 ; 0.01,0.01,0.02 tam 0.00x0.00x0.00 ; -0.01,0.01,-0.02 tam 0.00x0.00x0.00
+glass_toughened_damage_outside    1304 cor 0.00,0.00,0.00 tex  | 0.00,0.01,-0.02 tam 0.01x0.00x0.00 ; -0.01,0.01,-0.01 tam 0.00x0.00x0.01 ; -0.01,0.01,-0.01 tam 0.00x0.00x0.01
+fabric_suede_touched_coloured    1242 cor 0.09,0.09,0.09   | 0.00,0.01,0.00 tam 0.00x0.00x0.00
+black_hole                 834 cor 0.00,0.00,0.00   | 0.00,0.01,0.00 tam 0.00x0.00x0.00 ; 0.00,0.00,-0.00 tam 0.01x0.00x0.00 ; 0.00,0.01,-0.00 tam 0.02x0.01x0.02
+disc_ceramic_01_right      774 cor 1.00,1.00,1.00 tex  | -0.01,0.00,0.01 tam 0.00x0.00x0.00 ; 0.01,0.00,0.01 tam 0.00x0.00x0.00 ; -0.01,0.00,-0.01 tam 0.00x0.00x0.00
+wheel_paint_damage_chrome     538 cor 0.05,0.14,0.45   | -0.01,0.00,0.01 tam 0.00x0.00x0.00 ; 0.01,0.00,0.01 tam 0.00x0.00x0.00 ; -0.01,0.00,-0.01 tam 0.00x0.00x0.00
+light_lens_backface_red     533 cor 0.53,0.00,0.00   | -0.01,0.01,-0.02 tam 0.00x0.00x0.00 ; 0.01,0.01,-0.02 tam 0.00x0.00x0.00 ; 0.00,0.01,-0.02 tam 0.01x0.00x0.00
+badge_alpha_normal         507 cor 1.00,1.00,1.00 tex  | -0.01,0.01,0.02 tam 0.00x0.00x0.00 ; 0.01,0.01,0.02 tam 0.00x0.00x0.00 ; 0.00,0.01,0.00 tam 0.00x0.00x0.00
+plastic_coloured_textured     492 cor 0.05,0.05,0.05   | -0.01,0.00,0.00 tam 0.00x0.00x0.01 ; 0.01,0.00,0.00 tam 0.00x0.00x0.01
+metal_steel_smooth         472 cor 0.34,0.35,0.37   | 0.00,0.00,0.01 tam 0.00x0.00x0.00 ; -0.01,0.00,0.01 tam 0.00x0.00x0.00 ; 0.01,0.00,0.01 tam 0.00x0.00x0.00
+glass_windscreen_laminated_inside_rain     464 cor 0.00,0.00,0.00 tex  | 0.00,0.01,0.01 tam 0.01x0.00x0.01 ; 0.00,0.01,0.01 tam 0.01x0.00x0.01
+fibre_black_wheelarch_liner     404 cor 1.00,1.00,1.00 tex  | -0.00,0.00,-0.00 tam 0.02x0.01x0.03
+body_silver_matte_metallic_metal_damage     388 cor 0.54,0.54,0.54   | 0.00,0.00,-0.02 tam 0.01x0.00x0.00
+exhaust_soot               338 cor 0.00,0.00,0.00   | 0.00,0.00,-0.02 tam 0.01x0.00x0.00
+plastic_red_textured_fine     327 cor 0.79,0.00,0.00   | 0.00,0.01,0.00 tam 0.00x0.00x0.00 ; -0.00,0.01,-0.00 tam 0.01x0.00x0.00 ; 0.00,0.00,0.00 tam 0.00x0.00x0.00
+badge_alpha_parallax       307 cor 1.00,1.00,1.00 tex  | -0.01,0.00,0.01 tam 0.00x0.00x0.00 ; 0.01,0.00,0.01 tam 0.00x0.00x0.00 ; -0.01,0.00,-0.01 tam 0.00x0.00x0.00
+fabric_colour              286 cor 0.12,0.12,0.12   | 0.00,0.01,0.00 tam 0.01x0.00x0.00
+grille_hex_golf_black      249 cor 0.01,0.01,0.01 tex  | 0.00,0.00,0.02 tam 0.01x0.00x0.00 ; 0.00,0.01,-0.00 tam 0.02x0.01x0.02
+fabric_suede_coloured_quilted_coloured     208 cor 0.02,0.02,0.02   | -0.00,0.01,-0.00 tam 0.01x0.00x0.01
+fabric_hex_dark_grey       142 cor 0.10,0.10,0.11   | 0.00,0.01,0.00 tam 0.01x0.00x0.00
+metal_burnt_exhaust_enzo     131 cor 1.00,1.00,1.00 tex  | 0.00,0.00,-0.02 tam 0.01x0.00x0.00
+fabric_colour1             128 cor 0.72,0.00,0.01   | -0.01,0.01,0.00 tam 0.00x0.00x0.00 ; 0.01,0.01,0.00 tam 0.00x0.00x0.00
+underside                   90 cor 0.00,0.00,0.00   | 0.00,0.00,0.00 tam 0.02x0.00x0.04
+grille_solid_hex_golf_black      83 cor 0.11,0.11,0.11 tex  | -0.00,0.01,0.01 tam 0.01x0.00x0.00 ; 0.00,0.01,0.02 tam 0.00x0.00x0.00
+fabric_suede_coloured_stitched_coloured      59 cor 1.00,1.00,1.00 tex  | 0.00,0.01,0.00 tam 0.00x0.00x0.00
+fabric_suede_black_stitched_black      51 cor 1.00,1.00,1.00 tex  | -0.00,0.00,0.00 tam 0.01x0.00x0.00 ; 0.00,0.01,0.00 tam 0.00x0.00x0.00 ; 0.00,0.01,0.00 tam 0.00x0.00x0.00
+grille_solid_diamond_430_narrow_black      47 cor 0.03,0.03,0.03 tex  | 0.00,0.00,0.02 tam 0.02x0.00x0.00
+metal_anodised_orange       32 cor 0.64,0.24,0.02   | 0.00,0.01,0.01 tam 0.00x0.00x0.00
+grille_diamond_430_narrow_black      32 cor 0.01,0.01,0.01 tex  | 0.00,0.01,-0.02 tam 0.02x0.00x0.00
+badge_alpha                 26 cor 1.00,1.00,1.00 tex  | 0.00,0.00,0.00 tam 0.00x0.00x0.00
+grille_radiator             25 cor 0.03,0.03,0.03   | -0.00,0.00,0.02 tam 0.01x0.00x0.00 ; 0.00,0.01,0.02 tam 0.01x0.00x0.00
+fabric_suede_coloured_quilted_coloured1      24 cor 0.49,0.00,0.00   | 0.00,0.01,-0.00 tam 0.01x0.00x0.00
+bolts_and_clips             17 cor 1.00,1.00,1.00 tex  | -0.00,0.01,-0.01 tam 0.01x0.00x0.00 ; -0.01,0.01,-0.00 tam 0.00x0.00x0.00 ; 0.01,0.01,-0.00 tam 0.00x0.00x0.00
+plastic_number_plate_damage      16 cor 1.00,1.00,1.00 tex  | 0.00,0.01,-0.02 tam 0.01x0.00x0.00
+plastic_coloured_gloss_less       2 cor 0.75,0.75,0.12   | 0.00,0.00,0.00 tam 0.00x0.00x0.00

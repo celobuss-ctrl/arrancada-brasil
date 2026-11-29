@@ -1,0 +1,36 @@
+prune: Removed types... Accessor (106)
+prune: Removed types... Node (2)
+prune: Removed types... Accessor (223)
+{"arquivo":"modelos/prontos/p307real.glb","triangulos_antes":391970,"interior_removido":0,"triangulos_depois":95296,"asset":{"generator":"glTF-Transform v4.5.1","version":"2.0","extras":{"author":"tonielpro520 (https://sketchfab.com/tonielpro520)","license":"CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)","source":"https://sketchfab.com/3d-models/2008-peugeot-307-eb357098ec05483986262ad8eb8ab0cc","title":"2008 Peugeot 307"}}}
+prune: Removed types... Accessor (67)
+prune: Removed types... Node (2)
+prune: Removed types... Accessor (134)
+{"arquivo":"modelos/prontos/challenger.glb","triangulos_antes":497262,"interior_removido":0,"triangulos_depois":89952,"asset":{"generator":"glTF-Transform v4.5.1","version":"2.0","extras":{"author":"Nieve5677 (https://sketchfab.com/niev)","license":"CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)","source":"https://sketchfab.com/3d-models/dodge-challenger-b6301413b11040dc9e48a05482d08007","title":"Dodge Challenger"}}}
+prune: Removed types... Mesh (16), Node (18), TextureInfo (35), Material (7), Texture (6), Accessor (319)
+prune: Removed types... Node (60)
+prune: Removed types... Accessor (1)
+prune: Removed types... Accessor (671)
+{"arquivo":"modelos/prontos/golfvision.glb","triangulos_antes":229083,"interior_removido":16,"triangulos_depois":94580,"asset":{"generator":"glTF-Transform v4.5.1","version":"2.0","extras":{"author":"Ddiaz Design (https://sketchfab.com/ddiaz-design)","license":"CC-BY-NC-SA-4.0 (http://creativecommons.org/licenses/by-nc-sa/4.0/)","source":"https://sketchfab.com/3d-models/2013-volkswagen-golf-design-vision-gti-25d253cad0114b6ca6b7a2e6b5115277","title":"2013 Volkswagen Golf Design Vision GTI"}}}
+prune: Removed types... Mesh (24), Node (48), TextureInfo (40), Material (8), Texture (5), Accessor (220)
+prune: Removed types... Node (169)
+prune: Removed types... Primitive (7), Accessor (13)
+prune: Removed types... Accessor (333)
+{"arquivo":"modelos/prontos/jetta.glb","triangulos_antes":317714,"interior_removido":24,"triangulos_depois":84897,"asset":{"generator":"glTF-Transform v4.5.1","version":"2.0","extras":{"author":"Ddiaz Design (https://sketchfab.com/ddiaz-design)","license":"CC-BY-NC-SA-4.0 (http://creativecommons.org/licenses/by-nc-sa/4.0/)","source":"https://sketchfab.com/3d-models/2025-volkswagen-jetta-gli-3708a8c3ccd84b7299ab294b33ec3f22","title":"2025 Volkswagen Jetta GLI"}}}
+prune: Removed types... Accessor (69)
+prune: Removed types... Node (2)
+prune: Removed types... Accessor (138)
+{"arquivo":"modelos/prontos/p3008.glb","triangulos_antes":1302294,"interior_removido":0,"triangulos_depois":102730,"asset":{"generator":"glTF-Transform v4.5.1","version":"2.0","extras":{"author":"Nieve5677 (https://sketchfab.com/niev)","license":"CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)","source":"https://sketchfab.com/3d-models/peugeot-3008-03bb3202bcfc4a1bae4e2ecb421f8c90","title":"Peugeot 3008"}}}
+prune: Removed types... Mesh (13), Node (13), TextureInfo (20), Material (4), Accessor (106)
+prune: Removed types... Node (2)
+prune: Removed types... Accessor (108)
+{"arquivo":"modelos/prontos/geely.glb","triangulos_antes":415901,"interior_removido":13,"triangulos_depois":99230,"asset":{"generator":"glTF-Transform v4.5.1","version":"2.0","extras":{"author":"GARAGISTA (https://sketchfab.com/-garagista1753d1)","license":"CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)","source":"https://sketchfab.com/3d-models/geely-galaxy-l6-7731597ac29542e2883a91094264d584","title":"GEELY GALAXY L6"}}}
+prune: Removed types... Mesh (36), Node (72), TextureInfo (115), Material (23), Texture (13), Accessor (216)
+prune: Removed types... Node (207)
+prune: Removed types... Primitive (1), Accessor (3)
+prune: Removed types... Accessor (522)
+{"arquivo":"modelos/prontos/audiq8.glb","triangulos_antes":1189760,"interior_removido":36,"triangulos_depois":129087,"asset":{"generator":"glTF-Transform v4.5.1","version":"2.0","extras":{"author":"Ddiaz Design (https://sketchfab.com/ddiaz-design)","license":"CC-BY-NC-SA-4.0 (http://creativecommons.org/licenses/by-nc-sa/4.0/)","source":"https://sketchfab.com/3d-models/2023-audi-q8-55-e-tron-quattro-ab703bb63618462e9adca41f1bc01540","title":"2023 Audi Q8 55 e-tron quattro"}}}
+prune: Removed types... Mesh (19), Node (63), TextureInfo (15), Material (3), Accessor (319)
+prune: Removed types... Node (570)
+prune: Removed types... Primitive (3), Accessor (9)
+prune: Removed types... Accessor (492)
+{"arquivo":"modelos/prontos/c63.glb","triangulos_antes":1939934,"interior_removido":19,"triangulos_depois":335836,"asset":{"generator":"glTF-Transform v4.5.1","version":"2.0","extras":{"author":"Nieve5677 (https://sketchfab.com/niev)","license":"CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)","source":"https://sketchfab.com/3d-models/mercedes-c63-amg-46a18bee4fc4471e9838154299874ab8","title":"Mercedes C63 AMG"}}}
