@@ -1,7 +1,7 @@
 // ================== EXTRAS v1.2: progresso, app, laterais, mapa ==================
 (function(){
 'use strict';
-const VERSAO='2.8';
+const VERSAO='2.9';
 const URL_APP_NOVO='https://celobuss-ctrl.github.io/arrancada-brasil/';
 const URL_JOGO=location.hostname.endsWith('github.io')?location.href.split('#')[0]:'https://claude.ai/artifact/8bkCQKBSMYVbUBwdF1BkDs';
 
@@ -272,6 +272,10 @@ function lateral(g,c,cor){
  // grade lateral da tampa traseira do Fusca (respiros do motor)
  if(cfg.respiros){for(let i=0;i<4;i++){const y=.95+i*.05;tira(.18+i*.035,y,.42+i*.035,y+.05,.012,.012,.004,M.preto,[1,-1]);}}
 
+
+ // aerofólio pequeno no fim do teto (Uno Turbo)
+ if(cfg.spoilerTeto){const yT=Math.max(...d.body.filter(p=>p[0]<.4).map(p=>p[1]));
+  const sp=new THREE.Mesh(new THREE.BoxGeometry(.26,.04,g.W*.86),M.tinta);sp.position.set(.08,yT+.01,0);sp.rotation.z=-.18;add(sp);}
  // asa traseira (Ferrari F40)
  if(cfg.asa){const yT=Math.max(...d.body.filter(p=>p[0]<.5).map(p=>p[1])),W2=g.W;
   for(const s2 of [-1,1]){const st2=new THREE.Mesh(new THREE.BoxGeometry(.08,.16,.05),M.tinta);st2.position.set(.22,yT+.07,s2*W2*.33);add(st2);}
@@ -597,6 +601,25 @@ function faces(g,c,cor){
   {id:'dolphin',nome:'BYD Dolphin Mini (elétrico)',ano:2024,cv:75,kg:1240,vmax:130,tipo:'hatch',cor:'#b2dfdb',red:12000}]
   .forEach(c=>{if(!CARROS.some(x=>x.id===c.id))CARROS.push(c);});
 }catch(e){console.log('lote5',e);}})();
+
+// ================== AJUSTES: 307, DOLPHIN MINI E UNO TURBO ==================
+(function(){try{
+ // Peugeot 307: para-brisa longo começando quase na roda, teto alto, capô curto e caído, janelinha triangular
+ DES.p307.body=[[.05,.3],[0,.55],[.02,.98],[.1,1.33],[.28,1.47],[.9,1.52],[1.55,1.51],[1.75,1.47],[3.0,.98],[3.45,.9],[3.9,.78],[4.15,.6],[4.2,.45],[4.14,.28]];
+ DES.p307.vidros=[[[.22,1.06],[.3,1.36],[.48,1.45],[.82,1.47],[.82,1.06]],[[.92,1.06],[.92,1.48],[1.52,1.49],[1.52,1.06]],[[1.62,1.06],[1.62,1.47],[1.74,1.46],[2.78,1.05]],[[2.85,1.03],[2.95,1.0],[2.9,1.09]]];
+ DES.p307.portas=[.88,1.57,2.82];
+ FACE.p307={f:[['par',.82,.16,.4,.97,'farol'],['meio',.64,.06,.28,0,'grade'],['meio',.42,.12,.55,0,'grade'],['par',.42,.05,.66,.84,'farol']],t:[['par',.98,.26,.7,.98,'lant']]};
+ // BYD Dolphin Mini: capô curto e arredondado, linha das janelas subindo atrás, barra de luz traseira
+ DES.dolphin.body=[[.04,.3],[0,.6],[.02,1.05],[.08,1.42],[.28,1.56],[1.35,1.58],[1.78,1.53],[1.98,1.46],[2.85,1.0],[3.5,.92],[3.72,.82],[3.78,.6],[3.73,.3]];
+ DES.dolphin.vidros=[[[.3,1.18],[.36,1.45],[.6,1.52],[.86,1.53],[.86,1.13]],[[.94,1.12],[.94,1.54],[1.68,1.54],[1.68,1.1]],[[1.76,1.1],[1.76,1.53],[1.92,1.5],[2.74,1.08]]];
+ FACE.dolphin={f:[['par',.86,.05,.42,.95,'farol'],['meio',.5,.05,.3,0,'preto'],['meio',.4,.08,.55,0,'grade']],t:[['meio',1.06,.04,.97,0,'lant'],['par',1.0,.09,.75,.98,'lant']]};
+ LAT.dolphin=Object.assign({},LAT.dolphin,{frisos:[[.5,'preto']],pisca:1});
+ // Uno Turbo i.e.: saia preta, faixa preta embaixo, aerofólio no teto, rodas esportivas e faróis de neblina
+ DES.unoturbo.roda='teia';
+ LAT.unoturbo={moldura:'preto',coluna:1,pisca:1,saia:1,tampa:1,antena:1,spoilerTeto:1,frisos:[[.43,'preto'],[.5,'preto']]};
+ FACE.unoturbo={f:[['par',.76,.12,.5,.97,'farol'],['meio',.76,.11,.5,0,'grade'],['par',.4,.05,.5,.68,'farol'],['meio',.4,.08,.45,0,'grade']],
+  t:[['par',.77,.32,.72,.98,'lant'],['meio',.47,.06,.7,0,'preto']]};
+}catch(e){console.log('ajustes',e);}})();
 // ================== MAIS PEÇAS ==================
 (function(){try{
  [{id:'injecao',nome:'Injeção programável',ico:'💻',max:3,preco:500,desc:'+6% de potência por nível'},
