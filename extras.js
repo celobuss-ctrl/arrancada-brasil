@@ -1,7 +1,7 @@
 // ================== EXTRAS v1.2: progresso, app, laterais, mapa ==================
 (function(){
 'use strict';
-const VERSAO='3.6';
+const VERSAO='3.7';
 const URL_APP_NOVO='https://celobuss-ctrl.github.io/arrancada-brasil/';
 const URL_JOGO=location.hostname.endsWith('github.io')?location.href.split('#')[0]:'https://claude.ai/artifact/8bkCQKBSMYVbUBwdF1BkDs';
 
@@ -1347,4 +1347,48 @@ window.ArrancadaNet.lobby=LOBBY;
 setTimeout(entrarLobby,1500);
 
 obterRoom2();
+
+// ================== PRÊMIOS MELHORES ==================
+(function(){try{
+ // campeonato: prêmios 3x maiores (só uma vez)
+ if(typeof RIVAIS!=='undefined'&&!RIVAIS._x3){RIVAIS.forEach(r=>r.premio=Math.round(r.premio*3/50)*50);RIVAIS._x3=1;}
+ const _iniciarP=iniciar;
+ window.iniciar=function(pil,info){try{
+  if(info){if(info.tipo==='rapida')info.premio=[500,1000,2000,4000][dificuldade]||500;
+   if(info.tipo==='online')info.premio=1500;
+   if(info.tipo==='camp'){const v=S.titulos|0;info.premio=Math.round(info.premio*(1+.25*Math.min(v,8)));}}}catch(e){}
+  return _iniciarP.apply(this,arguments);};
+ const _mostrar=mostrarResultado;
+ window.mostrarResultado=function(){
+  if(!corrida)return _mostrar();
+  const C=corrida,P=C.pilotos,info=C.info;let linhas=[],extra=0,ganhei=false;
+  try{if(info.tipo!=='2p'&&!info._bonus){info._bonus=1;
+   const ord=P.slice().sort((a,b)=>(a.queimou?1e9:a.fim??1e8)-(b.queimou?1e9:b.fim??1e8));
+   const eu=info.tipo==='online'?P[1]:P.find(p=>!p.bot),ot=P.find(p=>p!==eu);ganhei=ord[0]===eu;
+   if(ganhei){S.seq=(S.seq|0)+1;
+    if(eu.reacao!=null&&eu.reacao>=0&&eu.reacao<.2){linhas.push(['⚡ Largada perfeita',800]);}
+    else if(eu.reacao!=null&&eu.reacao>=0&&eu.reacao<.35)linhas.push(['🚦 Boa largada',300]);
+    if(ot&&isFinite(eu.fim)&&isFinite(ot.fim)&&ot.fim-eu.fim<.1)linhas.push(['📸 Vitória no detalhe',600]);
+    if(ot&&(ot.queimou||ot.fim===Infinity||(isFinite(eu.fim)&&ot.fim-eu.fim>2)))linhas.push(['💨 Vitória de lavada',400]);
+    if(Math.round(eu.vmaxAtingida*3.6)>=250)linhas.push(['🚀 Passou de 250 km/h',700]);
+    if(S.seq>=2)linhas.push(['🔥 '+S.seq+' vitórias seguidas',Math.round(info.premio*Math.min(.1*S.seq,.6)/10)*10]);
+   }else{S.seq=0;linhas.push(['🤝 Ajuda do patrocinador',160]);}
+   extra=linhas.reduce((a,l)=>a+l[1],0);}}catch(e){}
+  const faseAntes=S.fase;
+  _mostrar();
+  try{if(!extra&&!(info.tipo==='camp'&&ganhei))return;
+   S.grana+=extra;let html=linhas.map(l=>`<div>${l[0]}: <b>+ ${fmt(l[1])}</b></div>`).join('');
+   if(info.tipo==='camp'&&ganhei&&S.fase!==faseAntes&&S.fase%RIVAIS.length===0){
+    S.titulos=(S.titulos|0)+1;const b=25000+10000*Math.min(S.titulos-1,5);S.grana+=b;
+    html+=`<div style="margin-top:6px;font-size:16px">👑 Bônus de CAMPEÃO (${S.titulos}º título): <b>+ ${fmt(b)}</b></div><div><small>Próximo campeonato: prêmios ${25*Math.min(S.titulos,8)}% maiores!</small></div>`;}
+   salvar();const cx=document.getElementById('resCaixa'),bt=cx&&cx.querySelector('.botoes');
+   if(cx&&html){const d=document.createElement('div');d.className='bonusPremio';d.style.cssText='background:rgba(255,215,0,.15);border-radius:10px;padding:8px;margin:8px 0;font-size:14px';d.innerHTML=html;cx.insertBefore(d,bt||null);}
+  }catch(e){console.log('premios',e);}};
+ // mostra o prêmio já com o bônus de campeão na tela do campeonato
+ const _renderModoP=typeof renderModo==='function'?renderModo:null;
+ if(_renderModoP)window.renderModo=function(){_renderModoP.apply(this,arguments);try{document.querySelectorAll('.carreira small').forEach(s=>{if(/prêmio R\$/.test(s.textContent))s.textContent=s.textContent.replace(/prêmio R\$ [\d.]+ por vitória/,'prêmio '+fmt([500,1000,2000,4000][dificuldade]||500)+' + bônus por vitória');});
+  const v=S.titulos|0;if(!v)return;
+  document.querySelectorAll('.carreira small').forEach(s=>{if(/Prêmio:/.test(s.textContent)&&!s.dataset.b){s.dataset.b=1;const rv=RIVAIS[S.fase%RIVAIS.length];s.textContent='Prêmio: '+fmt(Math.round(rv.premio*(1+.25*Math.min(v,8))))+' (👑 '+v+'x campeão)';}});}catch(e){}};
+}catch(e){console.log('premios',e);}})();
+
 })();
