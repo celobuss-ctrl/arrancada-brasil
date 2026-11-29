@@ -844,6 +844,14 @@ function carregarGLB(id){
   .catch(e=>{console.log('modelo 3D',id,e);GLB_FALHOU[id]=1;});
  return GLBp[id];
 }
+// separa uma malha que tem as 4 rodas juntas em 4 malhas (uma por roda) para poderem girar
+function dividirRoda(o,Lr){const g=o.geometry,p=g.attributes.position,idx=g.index?g.index.array:null,nt=(idx?idx.length:p.count)/3,m=o.matrixWorld,w=new THREE.Vector3(),q={},bx={};
+ const k=p.normalized?({Int8Array:127,Uint8Array:255,Int16Array:32767,Uint16Array:65535}[p.array.constructor.name]||1):1;
+ for(let t=0;t<nt;t++){let cx=0,cz=0;const v=[];for(let j=0;j<3;j++){const a=idx?idx[t*3+j]:t*3+j;v.push(a);w.set(p.getX(a)/k,p.getY(a)/k,p.getZ(a)/k).applyMatrix4(m);cx+=w.x;cz+=w.z;}
+  const key=(cx/3>Lr/2?'f':'t')+(cz/3>0?'e':'d');(q[key]=q[key]||[]).push(v[0],v[1],v[2]);const B=bx[key]=bx[key]||new THREE.Box3();for(const a of v)B.expandByPoint(w.set(p.getX(a)/k,p.getY(a)/k,p.getZ(a)/k).applyMatrix4(m));}
+ const out=[];for(const key in q){const ng=new THREE.BufferGeometry();for(const nm in g.attributes)ng.setAttribute(nm,g.attributes[nm]);ng.setIndex(new THREE.BufferAttribute(new Uint32Array(q[key]),1));
+  const nm=new THREE.Mesh(ng,o.material);nm.castShadow=true;nm.position.copy(o.position);nm.quaternion.copy(o.quaternion);nm.scale.copy(o.scale);o.parent.add(nm);nm.updateMatrixWorld(true);nm.userData.c3=bx[key].getCenter(new THREE.Vector3());out.push(nm);}
+ o.parent.remove(o);return out;}
 function carroGLB(c,u,cor){
  const M=MODELOS[c.id],d=DES[c.id],root=new THREE.Group(),inner=new THREE.Group();root.add(inner);
  const cena=GLB[c.id].clone(true),pint=new Map();
@@ -873,9 +881,13 @@ function carroGLB(c,u,cor){
    g.setAttribute('color',new THREE.BufferAttribute(cols,3));o.geometry=g;o.material=mat;if(f.roda)o.userData.roda=1;});
  }
  // rodas: junta as peças de cada roda num eixo para girarem na corrida
- const grupos={},malhas=[];if(M.rodas.source!=='^$')cena.traverse(o=>{if(o.isMesh){const ms=Array.isArray(o.material)?o.material:[o.material];if(M.tudo?o.userData.roda:ms.some(m=>m&&M.rodas.test(m.name||''))){const sz=new THREE.Box3().setFromObject(o).getSize(new THREE.Vector3());if(Math.max(sz.x,sz.y)<d.r*3.2&&sz.z<.6)malhas.push(o);}}});
- const Lr=new THREE.Box3().setFromObject(h).max.x;
- malhas.forEach(o=>{const c3=new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3());const k=(c3.x>Lr/2?'f':'t')+(c3.z>0?'e':'d');(grupos[k]=grupos[k]||[]).push([o,c3]);});
+ const grupos={},malhas=[],Hh=new THREE.Box3().setFromObject(h),Lr=Hh.max.x,Hc=Hh.max.y;
+ if(M.rodas.source!=='^$'||M.nos){const cand=[];cena.traverse(o=>{if(!o.isMesh)return;const ms=Array.isArray(o.material)?o.material:[o.material];
+   if(M.tudo?o.userData.roda:(M.nos?M.nos.test(o.name||''):ms.some(m=>m&&M.rodas.test(m.name||''))))cand.push(o);});
+  cand.forEach(o=>{const b=new THREE.Box3().setFromObject(o),sz=b.getSize(new THREE.Vector3()),cy=(b.min.y+b.max.y)/2,mn=(Array.isArray(o.material)?o.material[0]:o.material).name||'';
+   if(Math.max(sz.x,sz.y)<d.r*3.2&&sz.z<.6){if(cy<Hc*.5)malhas.push(o);return;}
+   if(M.dividir&&b.max.y<Hc*.62&&(M.dividir===true||M.dividir.test(mn)))dividirRoda(o,Lr).forEach(n=>malhas.push(n));});}
+ malhas.forEach(o=>{const c3=o.userData.c3||new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3());const k=(c3.x>Lr/2?'f':'t')+(c3.z>0?'e':'d');(grupos[k]=grupos[k]||[]).push([o,c3]);});
  const rodas=[];
  for(const k in grupos){const arr=grupos[k],cen=new THREE.Vector3();arr.forEach(a=>cen.add(a[1]));cen.multiplyScalar(1/arr.length);
   const piv=new THREE.Group();piv.position.copy(cen);inner.add(piv);piv.updateMatrixWorld(true);arr.forEach(a=>piv.attach(a[0]));rodas.push(piv);}
@@ -897,7 +909,7 @@ function carroGLB(c,u,cor){
  const AUT={p307real:['tonielpro520','CC BY 4.0'],challenger:['Nieve5677','CC BY 4.0'],golfvision:['Ddiaz Design','CC BY-NC-SA 4.0'],jetta:['Ddiaz Design','CC BY-NC-SA 4.0'],p3008:['Nieve5677','CC BY 4.0'],geely:['GARAGISTA','CC BY 4.0'],audiq8:['Ddiaz Design','CC BY-NC-SA 4.0'],c63:['Nieve5677','CC BY 4.0'],gto:['Ddiaz Design','CC BY-NC-SA 4.0']};
  const FONTE={p307real:'https://sketchfab.com/3d-models/2008-peugeot-307-eb357098ec05483986262ad8eb8ab0cc',golfvision:'https://sketchfab.com/3d-models/2013-volkswagen-golf-design-vision-gti-25d253cad0114b6ca6b7a2e6b5115277',jetta:'https://sketchfab.com/3d-models/2025-volkswagen-jetta-gli-3708a8c3ccd84b7299ab294b33ec3f22',p3008:'https://sketchfab.com/3d-models/peugeot-3008-03bb3202bcfc4a1bae4e2ecb421f8c90',geely:'https://sketchfab.com/3d-models/geely-galaxy-l6-7731597ac29542e2883a91094264d584',audiq8:'https://sketchfab.com/3d-models/2023-audi-q8-55-e-tron-quattro-ab703bb63618462e9adca41f1bc01540',c63:'https://sketchfab.com/3d-models/mercedes-c63-amg-46a18bee4fc4471e9838154299874ab8',gto:'https://sketchfab.com/3d-models/1965-pontiac-gto-b70ebfcb415146c7b8442ea2877af7ad'};
  const mod=(id,arq,frente,pintura,rodas)=>{MODELOS[id]={arquivo:'modelos/'+arq+'.glb',autor:AUT[arq][0],fonte:FONTE[arq],licenca:AUT[arq][1],frente,pintura,rodas};};
- MODELOS.p408=Object.assign({},MODELOS.p407);
+ MODELOS.p408=Object.assign({},MODELOS.p407);Object.assign(MODELOS.mustang,{rodas:/x/,nos:/^Object_(9|15)$/,dividir:true});
  mod('p307','p307real','+z',/^Carro_Pintura$/,/^Carro_(Roda|Roda_1|Pneu|Freio|Freio_Disco)$/);
  const novo=(id,base,dim,larg,mot,car)=>{DES[id]=cp(DES[base]);Object.assign(DES[id],dim);LARG[id]=larg;FORMA[id]=cp(FORMA[base]||{});
   if(typeof MOTOR!=='undefined')MOTOR[id]=mot;if(LAT[base])LAT[id]=cp(LAT[base]);if(FACE[base])FACE[id]=cp(FACE[base]);
@@ -911,13 +923,13 @@ function carroGLB(c,u,cor){
  novo('challenger','charger',{L:5.02,eixos:[1.1,4.05],r:.36},1.92,{cil:8,idle:700,grave:.55},{nome:'Dodge Challenger SRT ⭐ 3D real',ano:2015,cv:485,kg:1890,vmax:290,tipo:'coupe',cor:'#ff6f00',red:6400});
  mod('challenger','challenger','-x',/^$/,/x/);MODELOS.challenger.tudo=1;
  novo('gto','charger',{L:5.16,eixos:[1.02,3.97],r:.36},1.87,{cil:8,idle:650,grave:.5},{nome:'Pontiac GTO 1965 ⭐ 3D real',ano:1965,cv:360,kg:1600,vmax:200,tipo:'coupe',cor:'#0d2a5c',red:5200});
- mod('gto','gto','+z',/^CarPaint$/,/^$/);
- mod('golfvision','golfvision','+z',/^(paint_colour|body_livery_metal_damage)$/,/^(tyre_generic|wheel_paint_damage_chrome)$/);
- mod('jetta','jetta','+z',/^CarPaint$/,/^tire$/);
- mod('p3008','p3008','-x',/^0__0__mirror$/,/^$/);
- mod('geely','geely','+z',/^BODY$/,/^(EXT_tyre|DISC)$/);
- mod('audiq8','audiq8','+z',/^M_EXT_CARP$/,/^(M_Tire_N|M_Alloy_Metal|M_Alloy_Silver|M_Alloy_Plast)$/);
- mod('c63','c63','+z',/^body$/,/^(tire_mat5|brakes_amg|brakes3)$/);
+ mod('gto','gto','+z',/^CarPaint$/,/^$/);Object.assign(MODELOS.gto,{nos:/lod1_tire|lod11_rims/,dividir:true});
+ mod('golfvision','golfvision','+z',/^(paint_colour|body_livery_metal_damage)$/,/^(tyre_generic|wheel_paint_damage_chrome)$/);MODELOS.golfvision.nos=/^WHEEL_/;
+ mod('jetta','jetta','+z',/^CarPaint$/,/^tire$/);MODELOS.jetta.nos=/^(Tire_|Rim_)/;
+ mod('p3008','p3008','-x',/^0__0__mirror$/,/^(10__10__UniqueID_70|0__0__mirror)$/);
+ mod('geely','geely','+z',/^BODY$/,/^(EXT_tyre|DISC|BlackRF)$/);MODELOS.geely.dividir=/^(EXT_tyre|DISC)$/;
+ mod('audiq8','audiq8','+z',/^M_EXT_CARP$/,/^$/);Object.assign(MODELOS.audiq8,{nos:/^Tyre(1|[3-9])_/,dividir:true});
+ mod('c63','c63','+z',/^body$/,/^(tire_mat5|brakes_amg|brakes3|black_m)$/);
  setTimeout(()=>{if(NO_CLAUDE)return;if(MODELOS[S.sel])carregarGLB(S.sel);},2500);
 }catch(e){console.log('p407',e);}})();
 // crédito do autor do modelo na Garagem
