@@ -1,7 +1,7 @@
 // ================== EXTRAS v1.2: progresso, app, laterais, mapa ==================
 (function(){
 'use strict';
-const VERSAO='4.1';
+const VERSAO='4.2';
 const URL_APP_NOVO='https://celobuss-ctrl.github.io/arrancada-brasil/';
 const URL_JOGO=location.hostname.endsWith('github.io')?location.href.split('#')[0]:'https://claude.ai/artifact/8bkCQKBSMYVbUBwdF1BkDs';
 
@@ -806,7 +806,7 @@ window.minhaPresenca=function(extra){if(!NET.sala)return;const u=dadosCarro(S.se
  if(!DIFS.includes('Profissional'))DIFS.push('Profissional');
  window.correrRapida=function(){
   const me=stats(carro(S.sel),dadosCarro(S.sel));
-  const meuDrag=!!carro(S.sel).drag;const ops=CARROS.filter(x=>!!x.drag===meuDrag).sort((a,b)=>Math.abs(a.cv*1.1-me.cvReal)-Math.abs(b.cv*1.1-me.cvReal)).slice(0,3);
+  const ops=CARROS.slice().sort((a,b)=>Math.abs(a.cv*1.1-me.cvReal)-Math.abs(b.cv*1.1-me.cvReal)).slice(0,3);
   const c=ops[Math.floor(Math.random()*ops.length)];
   const d=dadosCarro(S.sel),soma=UPS.reduce((a,x)=>a+(d[x.id]|0),0),tot=UPS.reduce((a,x)=>a+x.max,0);
   const nv=Math.max(0,Math.min(5,Math.round(soma/tot*5)+[-1,0,1,1][dificuldade]));
@@ -1615,8 +1615,10 @@ obterRoom2();
             dragsc:{L:6.4,eixos:[.25,6.1],r:.48,larg:1.3,car:{nome:'🚀 Dragster Super Comp',ano:2022,cv:1200,kg:780,vmax:300,tipo:'dragster',cor:'#1565c0',red:7800}}};
  for(const id in def){const D=def[id];DES[id]=cp(base);Object.assign(DES[id],{L:D.L,eixos:D.eixos,r:D.r});LARG[id]=D.larg;if(FORMA[base===DES.ferrari?'ferrari':''])FORMA[id]=cp(FORMA.ferrari);
   MOTOR[id]={cil:8,idle:id==='dragtf'?1600:1000,grave:id==='dragtf'?.45:.55,turbo:id==='dragtf'?1:0,esportivo:1};
-  if(!CARROS.some(c=>c.id===id))CARROS.push(Object.assign({id,drag:1},D.car));}
- const ehDrag=c=>!!(c&&(c.drag||(CARROS.find(x=>x.id===c.id)||{}).drag));window.ehDragster=ehDrag;
+  window.DRAGS=window.DRAGS||[];if(!DRAGS.some(c=>c.id===id))DRAGS.push(Object.assign({id,drag:1},D.car));}
+ // dragster não se mistura com os carros: se estava selecionado, volta para um carro normal
+ if(S.sel&&DRAGS.some(c=>c.id===S.sel)){S.sel=CARROS[0].id;try{salvar();}catch(e){}}
+ const ehDrag=c=>!!(c&&(c.drag||DRAGS.some(x=>x.id===c.id)));window.ehDragster=ehDrag;
  // modelo 3D do dragster
  function carroDragster(c,u,cor){const d=DES[c.id],L=d.L,tf=c.id==='dragtf',root=new THREE.Group(),inner=new THREE.Group();root.add(inner);
   const M=(col,o)=>new THREE.MeshStandardMaterial(Object.assign({color:col,roughness:.4,metalness:.3},o||{}));
@@ -1698,6 +1700,7 @@ obterRoom2();
   DIST=(info&&info.tipo==='online')?402:(S.dist||402);
   if(info){if(info.tipo==='rapida')info.premio=[500,1000,2000,4000][dificuldade]||500;
    if(info.tipo==='online')info.premio=1500;
+   if(info.tipo==='drag')info.premio=[800,1600,3000,6000][dificuldade]||800;
    if(info.tipo==='camp')info.premio=Math.round(info.premio*(1+.25*Math.min(S.titulos|0,8)));}
   const r=_ini.apply(this,arguments);
   const semNitro=pil.filter(p=>!p.bot&&!p.remoto).map(p=>p.ele||p.unico);
@@ -1709,5 +1712,30 @@ obterRoom2();
   if(drag(c)){const g=carroDragster(c,u,cor);try{acessoriosCarro(g,c,Object.assign({},u,{antiwheelie:1,paraquedas:1,semEscada:1}));}catch(e){}return g;}
   const g=_cc(c,u,cor);try{acessoriosCarro(g,c,u);}catch(e){console.log('acess',e);}return g;};
 }catch(e){console.log('nucleo',e);}})();
+
+
+// ================== MODO DRAGSTER (separado dos carros) ==================
+(function(){try{
+ S.selDrag=S.selDrag||'dragsc';
+ const menu=document.querySelector("button[onclick=\"abrirModo('bot')\"]");
+ if(menu&&!document.getElementById('btnDrag')){const b=document.createElement('button');b.id='btnDrag';b.className='btn';b.style.cssText='background:#e65100;box-shadow:0 5px 0 #8a3000';b.textContent='🚀 MODO DRAGSTER';b.onclick=()=>abrirModo('drag');menu.parentNode.insertBefore(b,menu.nextSibling);}
+ window.escolherDragster=id=>{S.selDrag=id;salvar();renderModo();};
+ window.correrDragster=function(){const meu=carro(S.selDrag),outros=DRAGS.filter(x=>x.id!==meu.id),op=Math.random()<.5?meu:outros[0]||meu;
+  const um=Object.assign(upsBot(3),{cor:meu.cor}),ub=Object.assign(upsBot(3),{cor:op.id===meu.id?'#212121':op.cor});
+  const nomes=['Bot Nitrometano','Bot Foguete','Bot 300 Milhas','Bot Paraquedas'];
+  iniciar([novoPiloto(op,ub,nomes[Math.floor(Math.random()*nomes.length)],true,[.45,.72,.9,.985][dificuldade]),novoPiloto(meu,um,'Você',false)],{tipo:'drag',premio:0});};
+ const _rev=revanche;window.revanche=function(){if(corrida&&corrida.info&&corrida.info.tipo==='drag'){pararSom();correrDragster();return;}return _rev.apply(this,arguments);};
+ const _rm=renderModo;
+ window.renderModo=function(){if(modoAtual!=='drag')return _rm.apply(this,arguments);
+  document.getElementById('tituloModo').textContent='Modo Dragster';const box=document.getElementById('conteudoModo');
+  const cards=DRAGS.map(c=>`<div class="cartao${S.selDrag===c.id?' sel':''}" style="flex:1;cursor:pointer;padding:10px;text-align:center" onclick="escolherDragster('${c.id}')"><b>${esc(c.nome.replace('🚀 ',''))}</b><br><small>${c.cv.toLocaleString('pt-BR')} cv · ${c.kg} kg · ${c.vmax} km/h</small></div>`).join('');
+  const DIS=[[201,'200 m'],[402,'402 m'],[1609,'1 milha']];
+  box.innerHTML=`<div class="carreira"><b style="font-size:18px">🚀 Escolha o seu dragster</b><div style="display:flex;gap:8px;margin-top:8px">${cards}</div>
+   <small style="opacity:.75;display:block;margin-top:6px">Aqui só correm dragsters. Uma marcha, sem nitro, rodinha e paraquedas de fábrica.</small></div>
+   <div class="carreira"><b>📏 Distância</b><div class="dif" style="margin-top:8px">${DIS.map(([d,n])=>`<button class="btn peq ${(S.dist||402)===d?'sel':'cinza'}" onclick="escolherDist(${d})">${n}</button>`).join(' ')}</div></div>
+   <div class="carreira"><b>Dificuldade</b><div class="dif" style="margin-top:8px">${DIFS.map((n,i)=>`<button class="btn peq ${i===dificuldade?'sel':'cinza'}" onclick="dificuldade=${i};renderModo()">${n}</button>`).join(' ')}</div>
+   <small style="opacity:.75">Prêmio: ${fmt([800,1600,3000,6000][dificuldade]||800)} + bônus por vitória</small></div>
+   <button class="btn" style="background:#e65100;box-shadow:0 5px 0 #8a3000" onclick="correrDragster()">🏁 CORRER</button>`;};
+}catch(e){console.log('modo dragster',e);}})();
 
 })();

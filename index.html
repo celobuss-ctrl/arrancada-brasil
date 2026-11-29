@@ -152,7 +152,7 @@ function dadosCarro(id){
  const x=S.carros[id];if(!x.vis)x.vis=visPadrao();if(!x.tem)x.tem=[];if(!x.num)x.num=1+Math.floor(Math.random()*99);
  return x;
 }
-const carro=id=>CARROS.find(c=>c.id===id);
+const carro=id=>CARROS.find(c=>c.id===id)||(window.DRAGS||[]).find(c=>c.id===id);
 const VIS={
  roda:{nome:'Rodas',ico:'🛞',ops:[['original','Original',0],['esportiva','Esportiva',250],['cromada','Cromada',350],['preta','Preta',300],['dourada','Dourada',400]]},
  aero:{nome:'Aerofólio',ico:'🪽',ops:[['0','Sem',0],['1','Pequeno',300],['2','GT de corrida',600]]},
