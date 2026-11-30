@@ -1,0 +1,25 @@
+subSubaru_WRXSTITNR0_2018PaintTNR_Material1   24085 cor 0.00,0.08,0.38   | 0.00,0.01,-0.00 tam 0.02x0.01x0.05 ; 0.00,0.01,0.02 tam 0.02x0.00x0.01 ; -0.00,0.01,-0.02 tam 0.01x0.01x0.01
+subSubaru_WRXSTITNR0_2018EngineA_Material1   16784 cor 1.00,1.00,1.00 tex  | 0.00,0.01,0.02 tam 0.02x0.01x0.01
+TNRRims_89A18NaTNR_Rim89A_Material   15268 cor 1.00,1.00,1.00 tex  | 0.01,0.00,0.01 tam 0.00x0.01x0.01 ; -0.01,0.00,0.01 tam 0.00x0.01x0.01 ; 0.01,0.00,-0.01 tam 0.00x0.01x0.01
+subSubaru_WRXSTITNR0_2018Coloured_Material1   12579 cor 1.00,1.00,1.00 tex  | 0.00,0.01,-0.00 tam 0.02x0.01x0.05 ; 0.01,0.01,-0.00 tam 0.00x0.01x0.00 ; -0.00,0.01,0.02 tam 0.01x0.00x0.01
+subSubaru_WRXSTITNR0_2018LightA_Material1    6755 cor 1.00,1.00,1.00 tex  | 0.00,0.01,-0.00 tam 0.02x0.01x0.04
+subSubaru_WRXSTITNR0_2018Carbon1M_Material1    4409 cor 1.00,1.00,1.00 tex  | 0.00,0.00,0.02 tam 0.02x0.00x0.00 ; 0.00,0.01,0.01 tam 0.02x0.01x0.02 ; 0.00,0.00,-0.02 tam 0.02x0.00x0.00
+TNRRims_89A18NaTireBlur_Material    3116 cor 0.39,0.39,0.39 tex  | 0.01,0.00,0.01 tam 0.00x0.01x0.01 ; -0.01,0.00,0.01 tam 0.00x0.01x0.01 ; 0.01,0.00,-0.01 tam 0.00x0.01x0.01
+TNRRims_89A18NaBrakeDisc_ForgedDrilled_Material    1550 cor 1.00,1.00,1.00 tex  | 0.01,0.00,0.01 tam 0.00x0.00x0.00 ; -0.01,0.00,0.01 tam 0.00x0.00x0.00 ; 0.01,0.00,-0.01 tam 0.00x0.00x0.00
+glass_light               1142 cor 0.00,0.00,0.00   | 0.00,0.01,-0.00 tam 0.02x0.01x0.04
+subSubaru_WRXSTITNR0_2018Base_Material1    1118 cor 0.00,0.00,0.00   | 0.00,0.01,-0.00 tam 0.02x0.01x0.04
+red_glass                 1033 cor 0.50,0.00,0.00   | 0.00,0.01,-0.02 tam 0.02x0.00x0.00
+subSubaru_WRXSTITNR0_2018Window_Material1     698 cor 0.00,0.00,0.00   | -0.00,0.01,-0.00 tam 0.02x0.00x0.03 ; 0.00,0.01,-0.00 tam 0.02x0.00x0.03
+subSubaru_WRXSTITNR0_2018_CallipersCalliperGloss_Material1     536 cor 0.70,1.00,0.01   | 0.01,0.00,0.01 tam 0.00x0.00x0.00 ; -0.01,0.00,0.01 tam 0.00x0.00x0.00 ; 0.01,0.00,-0.02 tam 0.00x0.00x0.00
+subSubaru_WRXSTITNR0_2018BadgeA_Material1     281 cor 1.00,1.00,1.00 tex  | 0.00,0.01,-0.00 tam 0.02x0.00x0.04
+phong1                     244 cor 0.03,0.03,0.03   | 0.01,0.00,0.01 tam 0.00x0.00x0.00 ; -0.01,0.00,0.01 tam 0.00x0.00x0.00 ; 0.01,0.00,-0.02 tam 0.00x0.00x0.00
+glass_surr                 129 cor 0.00,0.00,0.00   | 0.00,0.01,-0.00 tam 0.01x0.00x0.03
+subSubaru_WRXSTITNR0_2018Grille8A_Material1     116 cor 1.00,1.00,1.00 tex  | 0.00,0.01,0.00 tam 0.01x0.01x0.02
+orange_glass               103 cor 0.50,0.12,0.00   | 0.00,0.01,0.02 tam 0.02x0.00x0.00
+subSubaru_WRXSTITNR0_2018Hood0a_Grille1_Material1      55 cor 1.00,1.00,1.00 tex  | 0.00,0.00,0.01 tam 0.02x0.00x0.00 ; 0.00,0.01,0.02 tam 0.01x0.00x0.00
+subSubaru_WRXSTITNR0_2018Grille4A_Material1      48 cor 1.00,1.00,1.00 tex  | 0.00,0.01,0.01 tam 0.02x0.00x0.00
+subSubaru_WRXSTITNR0_2018Grille2A_Material1      36 cor 1.00,1.00,1.00 tex  | 0.00,0.00,0.02 tam 0.02x0.00x0.00
+subSubaru_WRXSTITNR0_2018Grille1A_Material1      34 cor 1.00,1.00,1.00 tex  | 0.00,0.01,0.02 tam 0.01x0.00x0.00
+subSubaru_WRXSTITNR0_2018ManufacturerPlateA_Material1      33 cor 1.00,1.00,1.00 tex  | 0.00,0.01,-0.02 tam 0.00x0.00x0.00
+subSubaru_WRXSTITNR0_2018Grille9A_Material1      17 cor 1.00,1.00,1.00 tex  | 0.00,0.01,0.01 tam 0.01x0.00x0.00
+subSubaru_WRXSTITNR0_2018_CallipersCalliperBadgeA_Material1       8 cor 1.00,1.00,1.00 tex  | 0.01,0.00,0.01 tam 0.00x0.00x0.00 ; -0.01,0.00,0.01 tam 0.00x0.00x0.00 ; 0.01,0.00,-0.02 tam 0.00x0.00x0.00

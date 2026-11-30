@@ -1,0 +1,16 @@
+CMM_Opaque_PlasticSmoothBlack_HighSG1   16499 cor 0.01,0.01,0.01   | 0.00,0.01,-0.00 tam 0.02x0.01x0.05 ; 0.00,0.01,0.01 tam 0.01x0.00x0.01
+CMM_Paint_Metal_HighSG1   15998 cor 0.30,0.00,0.00   | 0.00,0.01,-0.00 tam 0.02x0.01x0.05 ; 0.00,0.00,-0.00 tam 0.02x0.01x0.05
+CMM_Rim_HighSG1          13084 cor 1.00,1.00,1.00 tex  | 0.00,0.00,0.00 tam 0.02x0.01x0.03
+CMM_Internal_Engine_HighSG1   11190 cor 0.78,0.78,0.78 tex  | 0.00,0.01,-0.00 tam 0.02x0.01x0.05
+CMM_Tire_HighSG1          4920 cor 0.01,0.01,0.01   | 0.00,0.00,-0.00 tam 0.02x0.01x0.04
+CMM_Chassis_HighSG1       3930 cor 0.00,0.00,0.00   | 0.00,0.00,-0.00 tam 0.02x0.01x0.05
+CMM_LightCluster_HighSG1    3527 cor 1.00,1.00,1.00 tex  | 0.00,0.01,-0.00 tam 0.02x0.01x0.05
+CMpolySurface6SG1         1269 cor 0.00,0.00,0.00   | 0.00,0.01,-0.00 tam 0.02x0.01x0.05
+CMM_BrakeDisc_HighSG1     1152 cor 0.62,0.62,0.62 tex  | 0.00,0.00,0.00 tam 0.02x0.00x0.03
+CMM_Caliper_HighSG1        984 cor 1.00,1.00,1.00 tex  | 0.00,0.00,-0.00 tam 0.02x0.00x0.03
+CMM_GlassColor_Orange_HighSG2     479 cor 0.76,0.00,0.00   | 0.00,0.01,-0.02 tam 0.02x0.00x0.00 ; 0.00,0.01,-0.02 tam 0.02x0.00x0.00
+CMM_Badges_HighSG1         328 cor 1.00,1.00,1.00 tex  | 0.00,0.00,-0.00 tam 0.02x0.01x0.05
+CMpolySurface1SG1          268 cor 0.00,0.00,0.00   | 0.00,0.01,-0.02 tam 0.01x0.00x0.01 ; 0.01,0.01,-0.01 tam 0.00x0.00x0.00 ; -0.01,0.01,-0.01 tam 0.00x0.00x0.00
+CMM_LightRefracted_HighSG1     102 cor 0.43,0.43,0.43 tex  | 0.00,0.01,-0.00 tam 0.01x0.00x0.04
+CMM_GlassColor_Orange_HighSG3      50 cor 0.80,0.08,0.00   | 0.00,0.01,-0.00 tam 0.02x0.00x0.04
+CMM_GrilleA_HighSG1         32 cor 0.00,0.00,0.00   | 0.00,0.01,0.02 tam 0.01x0.00x0.00

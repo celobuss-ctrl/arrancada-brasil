@@ -68,3 +68,56 @@ prune: Removed types... Texture (1), Accessor (2)
 prune: Removed types... Node (7)
 prune: Removed types... Accessor (15)
 {"arquivo":"modelos/prontos/kombi.glb","triangulos_antes":50792,"interior_removido":0,"triangulos_depois":50792,"asset":{"generator":"glTF-Transform v4.5.1","version":"2.0","extras":{"author":"winterborn (https://sketchfab.com/winterborn)","license":"CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)","source":"https://sketchfab.com/3d-models/volkswagen-kombi-micro-bus-d34fd744db1c4f84ad40c854ddbff9e9","title":"Volkswagen Kombi Micro Bus"}}}
+prune: Removed types... Accessor (30)
+prune: Removed types... Node (28)
+prune: Removed types... Accessor (105)
+{"arquivo":"modelos/prontos/escort.glb","triangulos_antes":37298,"interior_removido":0,"triangulos_depois":37298,"asset":{"generator":"glTF-Transform v4.5.1","version":"2.0","extras":{"author":"Ezo (https://sketchfab.com/EzoYEAHH)","license":"CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)","source":"https://sketchfab.com/3d-models/1986-ford-escort-xr3-69eb711566834234b5dfbde3c6d4ee0a","title":"1986 Ford Escort XR3"}}}
+prune: Removed types... Mesh (7), Node (7), TextureInfo (10), Material (2), Texture (2), Accessor (160)
+prune: Removed types... Node (14)
+prune: Removed types... Accessor (203)
+{"arquivo":"modelos/prontos/unoturbo.glb","triangulos_antes":4125269,"interior_removido":7,"triangulos_depois":367870,"asset":{"generator":"glTF-Transform v4.5.1","version":"2.0","extras":{"author":"boitaloran (https://sketchfab.com/boitaloran)","license":"CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)","source":"https://sketchfab.com/3d-models/fiat-uno-turbo-ie-mk2-56df35ff788e4c2a8ca59fcec5fe7158","title":"Fiat Uno Turbo I.E Mk2"}}}
+prune: Removed types... Mesh (5), Node (10), TextureInfo (5), Material (1), Accessor (291)
+prune: Removed types... Node (189)
+prune: Removed types... Accessor (542)
+{"arquivo":"modelos/prontos/up.glb","triangulos_antes":77510,"interior_removido":5,"triangulos_depois":76179,"asset":{"generator":"glTF-Transform v4.5.1","version":"2.0","extras":{"author":"esprit3d.website (https://sketchfab.com/Shogos_esprit)","license":"CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)","source":"https://sketchfab.com/3d-models/volkswagen-up-65d0be2f60fe49e6bb7a016efc8e5cb3","title":"VolksWagen UP!"}}}
+prune: Removed types... Node (5), Accessor (185)
+prune: Removed types... Node (91)
+prune: Removed types... Primitive (14), Accessor (18)
+prune: Removed types... Accessor (225)
+{"arquivo":"modelos/prontos/onix.glb","triangulos_antes":310219,"interior_removido":0,"triangulos_depois":114364,"asset":{"generator":"glTF-Transform v4.5.1","version":"2.0","extras":{"author":"uzb_rx7 (https://sketchfab.com/uzbek_supra)","license":"CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)","source":"https://sketchfab.com/3d-models/chevrolet-onix-bfd798c2695847b28ab681d42abc7056","title":"chevrolet onix"}}}
+prune: Removed types... Texture (3), Accessor (49)
+prune: Removed types... Node (62)
+prune: Removed types... Accessor (6)
+prune: Removed types... Accessor (219)
+{"arquivo":"modelos/prontos/fiesta.glb","triangulos_antes":42904,"interior_removido":0,"triangulos_depois":42904,"asset":{"generator":"glTF-Transform v4.5.1","version":"2.0","extras":{"author":"Ddiaz Design (https://sketchfab.com/ddiaz-design)","license":"CC-BY-NC-SA-4.0 (http://creativecommons.org/licenses/by-nc-sa/4.0/)","source":"https://sketchfab.com/3d-models/2013-ford-fiesta-st-1baa5c512e3c4ac3af4131fce9557ebe","title":"2013 Ford Fiesta ST"}}}
+prune: Removed types... Accessor (7)
+prune: Removed types... Node (2)
+prune: Removed types... Accessor (65)
+{"arquivo":"modelos/prontos/supra.glb","triangulos_antes":261960,"interior_removido":0,"triangulos_depois":89988,"asset":{"generator":"glTF-Transform v4.5.1","version":"2.0","extras":{"author":"Martin Trafas (https://sketchfab.com/Bexxie)","license":"CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)","source":"https://sketchfab.com/3d-models/toyota-supra-mk-iv-1994-eb9bb1eb41db431cb078088ae1ce45f8","title":"Toyota Supra MK IV (1994)"}}}
+prune: Removed types... Mesh (1), Node (1), TextureInfo (5), Material (1), Texture (1), Accessor (21)
+prune: Removed types... Node (61)
+prune: Removed types... Accessor (156)
+{"arquivo":"modelos/prontos/seal.glb","triangulos_antes":136564,"interior_removido":1,"triangulos_depois":121296,"asset":{"generator":"glTF-Transform v4.5.1","version":"2.0","extras":{"author":"Ddiaz Design (https://sketchfab.com/ddiaz-design)","license":"CC-BY-NC-SA-4.0 (http://creativecommons.org/licenses/by-nc-sa/4.0/)","source":"https://sketchfab.com/3d-models/2024-byd-seal-2e82d2aaaa3d47debf39b1160d3fe376","title":"2024 BYD Seal"}}}
+prune: Removed types... Texture (1), Accessor (90)
+prune: Removed types... Node (64)
+prune: Removed types... Primitive (4), Accessor (7)
+prune: Removed types... Accessor (175)
+{"arquivo":"modelos/prontos/gtr34.glb","triangulos_antes":412494,"interior_removido":0,"triangulos_depois":115266,"asset":{"generator":"glTF-Transform v4.5.1","version":"2.0","extras":{"author":"Pooya_dh (https://sketchfab.com/Pooya_dh)","license":"CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)","source":"https://sketchfab.com/3d-models/nissan-gtr-r34-skyline-gt-r-skyline-5eed440cfd094c5a8fdc9929eb43ab02","title":"Nissan GTR R34 Skyline | GT-R Skyline"}}}
+prune: Removed types... Accessor (20)
+prune: Removed types... Node (23)
+prune: Removed types... Accessor (1)
+prune: Removed types... Accessor (59)
+{"arquivo":"modelos/prontos/camaro.glb","triangulos_antes":73812,"interior_removido":0,"triangulos_depois":73812,"asset":{"generator":"glTF-Transform v4.5.1","version":"2.0","extras":{"author":"Ddiaz Design (https://sketchfab.com/ddiaz-design)","license":"CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)","source":"https://sketchfab.com/3d-models/2012-chevrolet-camaro-zl1-cf2c1a032fa14828b94176ad526821f3","title":"2012 Chevrolet Camaro ZL1"}}}
+prune: Removed types... Mesh (2), Node (4), Skin (1), TextureInfo (10), Material (2), Texture (4), Accessor (54)
+prune: Removed types... Node (79)
+prune: Removed types... Primitive (2), Accessor (10)
+prune: Removed types... Accessor (151)
+{"arquivo":"modelos/prontos/sti.glb","triangulos_antes":226379,"interior_removido":2,"triangulos_depois":85973,"asset":{"generator":"glTF-Transform v4.5.1","version":"2.0","extras":{"author":"Ddiaz Design (https://sketchfab.com/ddiaz-design)","license":"CC-BY-NC-SA-4.0 (http://creativecommons.org/licenses/by-nc-sa/4.0/)","source":"https://sketchfab.com/3d-models/2018-subaru-wrx-sti-96a423cba0ff4a7f82aee9d885abb9af","title":"2018 Subaru WRX STI"}}}
+prune: Removed types... Mesh (4), Node (8), TextureInfo (20), Material (4), Texture (6), Accessor (617)
+prune: Removed types... Node (946)
+prune: Removed types... Accessor (4138)
+{"arquivo":"modelos/prontos/civictr.glb","triangulos_antes":237181,"interior_removido":4,"triangulos_depois":94815,"asset":{"generator":"glTF-Transform v4.5.1","version":"2.0","extras":{"author":"Ddiaz Design (https://sketchfab.com/ddiaz-design)","license":"CC-BY-NC-SA-4.0 (http://creativecommons.org/licenses/by-nc-sa/4.0/)","source":"https://sketchfab.com/3d-models/2023-honda-civic-type-r-8c9484184a2b4254aafd67418b8c18db","title":"2023 Honda Civic Type R"}}}
+prune: Removed types... Mesh (3), Node (3), TextureInfo (15), Material (3), Texture (3), Accessor (89)
+prune: Removed types... Node (2)
+prune: Removed types... Accessor (163)
+{"arquivo":"modelos/prontos/m3.glb","triangulos_antes":1353401,"interior_removido":3,"triangulos_depois":147817,"asset":{"generator":"glTF-Transform v4.5.1","version":"2.0","extras":{"author":"David_Holiday (https://sketchfab.com/David_Holiday)","license":"CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)","source":"https://sketchfab.com/3d-models/bmw-m3-sedan-2013-3be9ac82a47e4639b7d0698e1697feb9","title":"BMW M3 Sedan 2013"}}}

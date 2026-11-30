@@ -1,0 +1,23 @@
+Honda_CivicTypeRRewardRecycled_2023Paint_Material   22367 cor 0.86,0.86,0.86   | 0.00,0.01,0.00 tam 0.02x0.01x0.05
+Honda_CivicTypeRRewardRecycled_2023Coloured_Material   19514 cor 1.00,1.00,1.00 tex  | -0.00,0.01,-0.00 tam 0.02x0.01x0.05 ; 0.01,0.01,-0.00 tam 0.00x0.01x0.00
+Honda_CivicTypeRRewardRecycled_2023_Wheel1A_3D_3DWheel1A_Material   17296 cor 1.00,1.00,1.00 tex  | 0.01,0.00,0.01 tam 0.00x0.00x0.00 ; 0.01,0.00,0.01 tam 0.00x0.00x0.00 ; 0.01,0.00,0.01 tam 0.00x0.00x0.00
+Honda_CivicTypeRRewardRecycled_2023EngineA_Material   13648 cor 1.00,1.00,1.00 tex  | -0.00,0.01,0.02 tam 0.02x0.01x0.01
+Honda_CivicTypeRRewardRecycled_2023LightA_Material    9707 cor 1.00,1.00,1.00 tex  | 0.00,0.01,-0.00 tam 0.02x0.01x0.04
+Honda_CivicTypeRRewardRecycled_2023_CallipersCalliperA_Zone_Material    3256 cor 1.00,1.00,1.00 tex  | 0.01,0.00,0.01 tam 0.00x0.00x0.00 ; 0.01,0.00,0.02 tam 0.00x0.00x0.00 ; 0.01,0.00,0.01 tam 0.00x0.00x0.00
+Honda_CivicTypeRRewardRecycled_2023Window_Material    2545 cor 0.00,0.00,0.00   | 0.00,0.01,-0.00 tam 0.02x0.01x0.04 ; 0.00,0.01,-0.00 tam 0.02x0.01x0.04
+Honda_CivicTypeRRewardRecycled_2023Base_Material    2053 cor 0.00,0.00,0.00   | 0.00,0.01,0.00 tam 0.02x0.01x0.04
+RED_GLASS                 1498 cor 0.50,0.00,0.00   | 0.00,0.01,-0.02 tam 0.02x0.01x0.01
+Honda_CivicTypeRRewardRecycled_2023GrilleNoAlpha9A_Material     765 cor 1.00,1.00,1.00 tex  | -0.00,0.01,0.00 tam 0.01x0.01x0.03
+Honda_CivicTypeRRewardRecycled_2023GrilleNoAlpha4A_Material     480 cor 1.00,1.00,1.00 tex  | -0.00,0.01,-0.00 tam 0.01x0.01x0.02
+Honda_CivicTypeRRewardRecycled_2023Carbon1_Material     379 cor 1.00,1.00,1.00 tex  | -0.00,0.01,0.02 tam 0.01x0.00x0.00
+Honda_CivicTypeRRewardRecycled_2023LicensePlateDefaultA_Material     326 cor 0.80,0.80,0.80   | 0.00,0.01,-0.02 tam 0.00x0.00x0.00
+Honda_CivicTypeRRewardRecycled_2023BadgeA_Material     256 cor 1.00,1.00,1.00 tex  | 0.00,0.01,0.00 tam 0.01x0.01x0.04
+Honda_CivicTypeRRewardRecycled_2023GrilleNoAlpha7A_Material     165 cor 1.00,1.00,1.00 tex  | 0.00,0.01,0.00 tam 0.01x0.01x0.01
+Honda_CivicTypeRRewardRecycled_2023GrilleNoAlpha6A_Material     147 cor 1.00,1.00,1.00 tex  | 0.00,0.01,-0.00 tam 0.01x0.01x0.03
+Honda_CivicTypeRRewardRecycled_2023GrilleAlpha8A_Material     103 cor 1.00,1.00,1.00 tex  | 0.00,0.01,0.02 tam 0.01x0.00x0.00
+Honda_CivicTypeRRewardRecycled_2023TexturedA_Material      87 cor 1.00,1.00,1.00 tex  | 0.00,0.01,0.01 tam 0.02x0.01x0.02
+Honda_CivicTypeRRewardRecycled_2023GrilleAlpha1A_Material      78 cor 1.00,1.00,1.00 tex  | 0.00,0.01,0.02 tam 0.01x0.01x0.00
+Honda_CivicTypeRRewardRecycled_2023GrilleNoAlpha5A_Material      62 cor 1.00,1.00,1.00 tex  | 0.00,0.01,-0.01 tam 0.01x0.01x0.03
+Honda_CivicTypeRRewardRecycled_2023GrilleAlpha3A_Material      45 cor 1.00,1.00,1.00 tex  | 0.00,0.01,0.01 tam 0.01x0.00x0.00
+Honda_CivicTypeRRewardRecycled_2023ManufacturerPlateA_Material      31 cor 1.00,1.00,1.00 tex  | 0.00,0.01,-0.02 tam 0.00x0.00x0.00
+Honda_CivicTypeRRewardRecycled_2023GrilleNoAlpha2A_Material       7 cor 1.00,1.00,1.00 tex  | 0.00,0.01,0.01 tam 0.01x0.00x0.00
