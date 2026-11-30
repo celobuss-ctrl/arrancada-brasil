@@ -11,6 +11,7 @@ const doc=await io.read(ent);const root=doc.getRoot();
 const tri=()=>{let t=0;for(const m of root.listMeshes())for(const p of m.listPrimitives()){const i=p.getIndices();t+=(i?i.getCount():p.getAttribute('POSITION').getCount())/3;}return Math.round(t);};
 const antes=tri();let tirados=0;
 for(const m of root.listMeshes())for(const p of m.listPrimitives()){const mat=p.getMaterial();if(mat&&INTERIOR.test(mat.getName())){p.dispose();tirados++;}}
+for(const t of root.listTextures()){try{const im=t.getImage();if(!im)throw 0;await sharp(Buffer.from(im)).toBuffer();}catch(e){console.error('textura com erro removida:',t.getURI()||t.getName());t.dispose();}}
 await MeshoptSimplifier.ready;
 const alvo=90000,agora=tri(),ratio=Math.min(1,alvo/Math.max(1,agora));
 await doc.transform(prune(),dedup(),flatten(),weld(),
