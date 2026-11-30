@@ -23,7 +23,7 @@ jobs:
             [ -z "$id" ] && continue
             echo "== $nome ($id)"
             rm -rf tmp/* && gdown --quiet "$id" -O "tmp/arquivo" || { echo "falhou download $nome"; continue; }
-            if file tmp/arquivo | grep -qi zip; then (cd tmp && unzip -oq arquivo); fi
+            if file tmp/arquivo | grep -qi zip; then (cd tmp && unzip -oq arquivo || echo "zip com erro em $nome, usando o que deu para extrair"); fi
             ent=$(find tmp -iname '*.glb' -o -iname '*.gltf' | grep -v arquivo | head -1); [ -z "$ent" ] && ent=tmp/arquivo
             [ "$ent" = "tmp/arquivo" ] && mv tmp/arquivo tmp/modelo.glb && ent=tmp/modelo.glb
             node ferramentas/leve.mjs "$ent" "modelos/prontos/$nome.glb" | tee -a modelos/prontos/info.jsonl || echo "falhou $nome"
