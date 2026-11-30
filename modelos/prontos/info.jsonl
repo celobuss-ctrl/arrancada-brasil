@@ -64,3 +64,7 @@ prune: Removed types... Node (4), Accessor (8)
 prune: Removed types... Node (34)
 prune: Removed types... Accessor (104)
 {"arquivo":"modelos/prontos/p911.glb","triangulos_antes":652660,"interior_removido":0,"triangulos_depois":95602,"asset":{"generator":"glTF-Transform v4.5.1","version":"2.0","extras":{"author":"Karol Miklas (https://sketchfab.com/karolmiklas)","license":"CC-BY-SA-4.0 (http://creativecommons.org/licenses/by-sa/4.0/)","source":"https://sketchfab.com/3d-models/free-porsche-911-carrera-4s-d01b254483794de3819786d93e0e1ebf","title":"(FREE) Porsche 911 Carrera 4S"}}}
+prune: Removed types... Texture (1), Accessor (2)
+prune: Removed types... Node (7)
+prune: Removed types... Accessor (15)
+{"arquivo":"modelos/prontos/kombi.glb","triangulos_antes":50792,"interior_removido":0,"triangulos_depois":50792,"asset":{"generator":"glTF-Transform v4.5.1","version":"2.0","extras":{"author":"winterborn (https://sketchfab.com/winterborn)","license":"CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)","source":"https://sketchfab.com/3d-models/volkswagen-kombi-micro-bus-d34fd744db1c4f84ad40c854ddbff9e9","title":"Volkswagen Kombi Micro Bus"}}}
