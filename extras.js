@@ -1,7 +1,7 @@
 // ================== EXTRAS v1.2: progresso, app, laterais, mapa ==================
 (function(){
 'use strict';
-const VERSAO='4.4';
+const VERSAO='4.5';
 const URL_APP_NOVO='https://celobuss-ctrl.github.io/arrancada-brasil/';
 const URL_JOGO=location.hostname.endsWith('github.io')?location.href.split('#')[0]:'https://claude.ai/artifact/8bkCQKBSMYVbUBwdF1BkDs';
 
@@ -1939,7 +1939,7 @@ obterRoom2();
  window.mostrarResultado=function(){const C=corrida;if(!C||C.info.tipo!=='torneio')return _mr.apply(this,arguments);
   const t=T(),j=meuJogo();let ganhei=false;
   if(j&&!C.info._feito){C.info._feito=1;const eu=C.pilotos[1],op=C.pilotos[0];const te=eu.queimou?99:(eu.fim??99),to=op.queimou?99:(op.fim??99);
-   ganhei=te<to;const euA=j.a.eu;j.ta=euA?te:to;j.tb=euA?to:te;j.v=(euA===ganhei)?'a':'b';
+   ganhei=te<to;const euA=!!j.a.eu;j.ta=euA?te:to;j.tb=euA?to:te;j.v=(euA===ganhei)?'a':'b';
    const ri=t.rodadas.length-1,fase=t.rodadas[ri].length*2;
    if(ganhei){const p=PREMIO[Math.max(0,4-Math.log2(fase/2)|0)]||1000;C.info.premio=p;t.premios+=p;}
    fecharRodada();salvar();}
@@ -1951,6 +1951,8 @@ obterRoom2();
  // botão no menu
  const ref=document.getElementById('btnDrag')||document.querySelector("button[onclick=\"abrirModo('bot')\"]");
  if(ref&&!document.getElementById('btnTorneio')){const b=document.createElement('button');b.id='btnTorneio';b.className='btn';b.style.cssText='background:#f9a825;color:#222;box-shadow:0 5px 0 #a87000';b.textContent='🏆 TORNEIO DE ARRANCADA';b.onclick=()=>abrirModo('torneio');ref.parentNode.insertBefore(b,ref.nextSibling);}
+ // correção: até a versão 4.4 o resultado da disputa podia ser invertido; os registros daquela época não valem
+ if(!S.torneioFix1){S.torneioFix1=1;if(S.historicoTorneios&&S.historicoTorneios.length){S.historicoTorneios=[];S.titulosTorneio=0;}if(S.torneio)S.torneio=null;try{salvar();}catch(e){}}
  window.escolherCarroTorneio=id=>{S.torneioCarro=id;salvar();renderModo();};
  const nomeE=e=>`${e.eu?'<b style="color:#ffd54f">⭐ ':''}${esc(e.nome)} — ${esc(carro(e.id).nome)}${e.eu?'</b>':''}`;
  const _rm=renderModo;
