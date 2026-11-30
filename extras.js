@@ -1,7 +1,7 @@
 // ================== EXTRAS v1.2: progresso, app, laterais, mapa ==================
 (function(){
 'use strict';
-const VERSAO='4.2';
+const VERSAO='4.3';
 const URL_APP_NOVO='https://celobuss-ctrl.github.io/arrancada-brasil/';
 const URL_JOGO=location.hostname.endsWith('github.io')?location.href.split('#')[0]:'https://claude.ai/artifact/8bkCQKBSMYVbUBwdF1BkDs';
 
@@ -845,12 +845,12 @@ function carregarGLB(id){
  return GLBp[id];
 }
 // separa uma malha que tem as 4 rodas juntas em 4 malhas (uma por roda) para poderem girar
-function dividirRoda(o,Lr){const g=o.geometry,p=g.attributes.position,idx=g.index?g.index.array:null,nt=(idx?idx.length:p.count)/3,m=o.matrixWorld,w=new THREE.Vector3(),q={},bx={};
+function dividirRoda(o,Lr,ref){const g=o.geometry,p=g.attributes.position,idx=g.index?g.index.array:null,nt=(idx?idx.length:p.count)/3,m=o.matrixWorld,w=new THREE.Vector3(),q={},bx={};
  const k=p.normalized?({Int8Array:127,Uint8Array:255,Int16Array:32767,Uint16Array:65535}[p.array.constructor.name]||1):1;
- for(let t=0;t<nt;t++){let cx=0,cz=0;const v=[];for(let j=0;j<3;j++){const a=idx?idx[t*3+j]:t*3+j;v.push(a);w.set(p.getX(a)/k,p.getY(a)/k,p.getZ(a)/k).applyMatrix4(m);cx+=w.x;cz+=w.z;}
-  const key=(cx/3>Lr/2?'f':'t')+(cz/3>0?'e':'d');(q[key]=q[key]||[]).push(v[0],v[1],v[2]);const B=bx[key]=bx[key]||new THREE.Box3();for(const a of v)B.expandByPoint(w.set(p.getX(a)/k,p.getY(a)/k,p.getZ(a)/k).applyMatrix4(m));}
+ for(let t=0;t<nt;t++){let cx=0,cy=0,cz=0;const v=[];for(let j=0;j<3;j++){const a=idx?idx[t*3+j]:t*3+j;v.push(a);w.set(p.getX(a)/k,p.getY(a)/k,p.getZ(a)/k).applyMatrix4(m);cx+=w.x;cy+=w.y;cz+=w.z;}cx/=3;cy/=3;cz/=3;
+  let key=(cx>Lr/2?'f':'t')+(cz>0?'e':'d');if(ref){const r=ref.find(r=>Math.hypot(cx-r.c.x,cy-r.c.y)<r.R*1.05&&Math.abs(cz-r.c.z)<.35);key=r?r.k:'resto';}(q[key]=q[key]||[]).push(v[0],v[1],v[2]);const B=bx[key]=bx[key]||new THREE.Box3();for(const a of v)B.expandByPoint(w.set(p.getX(a)/k,p.getY(a)/k,p.getZ(a)/k).applyMatrix4(m));}
  const out=[];for(const key in q){const ng=new THREE.BufferGeometry();for(const nm in g.attributes)ng.setAttribute(nm,g.attributes[nm]);ng.setIndex(new THREE.BufferAttribute(new Uint32Array(q[key]),1));
-  const nm=new THREE.Mesh(ng,o.material);nm.castShadow=true;nm.position.copy(o.position);nm.quaternion.copy(o.quaternion);nm.scale.copy(o.scale);o.parent.add(nm);nm.updateMatrixWorld(true);nm.userData.c3=bx[key].getCenter(new THREE.Vector3());nm.userData.alt=bx[key].max.y-bx[key].min.y;out.push(nm);}
+  const nm=new THREE.Mesh(ng,o.material);nm.castShadow=true;nm.position.copy(o.position);nm.quaternion.copy(o.quaternion);nm.scale.copy(o.scale);o.parent.add(nm);nm.updateMatrixWorld(true);if(key==='resto')continue;nm.userData.c3=bx[key].getCenter(new THREE.Vector3());nm.userData.alt=bx[key].max.y-bx[key].min.y;out.push(nm);}
  o.parent.remove(o);return out;}
 function carroGLB(c,u,cor){
  const M=MODELOS[c.id],d=DES[c.id],root=new THREE.Group(),inner=new THREE.Group();root.add(inner);
@@ -884,9 +884,23 @@ function carroGLB(c,u,cor){
  const grupos={},malhas=[],Hh=new THREE.Box3().setFromObject(h),Lr=Hh.max.x,Hc=Hh.max.y;
  if(M.rodas.source!=='^$'||M.nos){const cand=[];cena.traverse(o=>{if(!o.isMesh)return;const ms=Array.isArray(o.material)?o.material:[o.material];
    if(M.tudo?o.userData.roda:(M.nos?M.nos.test(o.name||''):ms.some(m=>m&&M.rodas.test(m.name||''))))cand.push(o);});
-  cand.forEach(o=>{const b=new THREE.Box3().setFromObject(o),sz=b.getSize(new THREE.Vector3()),cy=(b.min.y+b.max.y)/2,mn=(Array.isArray(o.material)?o.material[0]:o.material).name||'';
+  const nomeMat=o=>(Array.isArray(o.material)?o.material[0]:o.material).name||'';
+  const ehAnc=o=>M.ancora&&M.ancora.test(nomeMat(o));
+  const trata=(o,ref)=>{const b=new THREE.Box3().setFromObject(o),sz=b.getSize(new THREE.Vector3()),cy=(b.min.y+b.max.y)/2,mn=nomeMat(o);
    if(Math.max(sz.x,sz.y)<d.r*3.2&&sz.z<.6){if(cy<Hc*.5)malhas.push(o);return;}
-   if(M.dividir&&b.max.y<Hc*.62&&(M.dividir===true||M.dividir.test(mn)))dividirRoda(o,Lr).forEach(n=>malhas.push(n));});}
+   if(ref)dividirRoda(o,Lr,ref).forEach(n=>malhas.push(n));
+   else if(M.dividir&&b.max.y<Hc*.62&&(M.dividir===true||M.dividir.test(mn)))dividirRoda(o,Lr).forEach(n=>malhas.push(n));};
+  if(M.ancora){cand.filter(ehAnc).forEach(o=>trata(o));
+   const ref=[];malhas.forEach(o=>{const c=o.userData.c3||new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3());const al=o.userData.alt||new THREE.Box3().setFromObject(o).getSize(new THREE.Vector3()).y;
+    ref.push({c,R:al/2,k:(c.x>Lr/2?'f':'t')+(c.z>0?'e':'d')});});
+   cand.filter(o=>!ehAnc(o)).forEach(o=>trata(o,ref.length?ref:null));}
+  else cand.forEach(o=>trata(o));}
+ if(M.chao){ // rodas grudadas no chassi: acha cada pneu pelos pontos que encostam no chão e recorta a roda em volta
+  const alvo=[];cena.traverse(o=>{if(o.isMesh&&M.chao.test(o.name||''))alvo.push(o);});const grp={};const w=new THREE.Vector3();
+  alvo.forEach(o=>{const p=o.geometry.attributes.position,k=p.normalized?({Int8Array:127,Uint8Array:255,Int16Array:32767,Uint16Array:65535}[p.array.constructor.name]||1):1;
+   for(let i=0;i<p.count;i++){w.set(p.getX(i)/k,p.getY(i)/k,p.getZ(i)/k).applyMatrix4(o.matrixWorld);if(w.y>Hc*.035)continue;const kk=(w.x>Lr/2?'f':'t')+(w.z>0?'e':'d');const g=grp[kk]=grp[kk]||{x0:1e9,x1:-1e9,z:0,n:0};g.x0=Math.min(g.x0,w.x);g.x1=Math.max(g.x1,w.x);g.z+=w.z;g.n++;}});
+  const R=d.r,ref=[];for(const kk in grp){const g=grp[kk];if(g.n<3)continue;ref.push({c:new THREE.Vector3((g.x0+g.x1)/2,R,g.z/g.n),R,k:kk});}
+  if(ref.length===4)alvo.forEach(o=>dividirRoda(o,Lr,ref).forEach(n=>malhas.push(n)));}
  malhas.forEach(o=>{const c3=o.userData.c3||new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3());const k=(c3.x>Lr/2?'f':'t')+(c3.z>0?'e':'d');(grupos[k]=grupos[k]||[]).push([o,c3]);});
  const rodas=[];
  // o eixo de cada roda é o centro do pneu (a peça mais alta do grupo); peças fora do centro (pinça de freio etc.) ficam paradas no carro
@@ -1660,6 +1674,19 @@ obterRoom2();
 }catch(e){console.log('dragster',e);}})();
 
 
+// ================== MODELOS 3D REAIS (lote 2) ==================
+(function(){try{
+ const m=(id,arq,o)=>{MODELOS[id]=Object.assign({arquivo:'modelos/'+arq+'.glb'},o);};
+ const fusca={autor:'soujagah',fonte:'https://sketchfab.com/3d-models/beetlefusca-version-1-cb6e82e73386448fb3b4e2dd25255a5e',licenca:'CC BY 4.0',frente:'-z',pintura:/^$/,rodas:/x/,nos:/^Wheel_/};
+ const uno={autor:'B.M.A',fonte:'https://sketchfab.com/3d-models/fiat-uno-2001-cf685e42e7b54f348f6d5c145f1175dc',licenca:'CC BY 4.0',frente:'+z',pintura:/^$/,rodas:/^Wheel$/,dividir:true};
+ const gol={autor:'Ezo',fonte:'https://sketchfab.com/3d-models/1999-volkswagen-gol-2000-gti-g2-be772162e96746d0a4470e52dc7fbb1d',licenca:'CC BY-NC 4.0',frente:'-z',pintura:/^Paint$/,rodas:/^(material|Starlet_tire|Lettering)$/,ancora:/^Starlet_tire$/,dividir:true};
+ m('fusca','fusca',fusca);m('uno','uno',uno);m('unoturbo','uno',uno);m('gol','gol',gol);m('golturbo','gol',gol);
+ m('fiat147','f147',{autor:'lael.eugenio',fonte:'https://sketchfab.com/3d-models/fiat-147-6c643d284d144dcb8db46ab11285ec0b',licenca:'CC BY 4.0',frente:'-z',pintura:/^Body$/,rodas:/^(tyres|Silver)$/,ancora:/^tyres$/,dividir:true});
+ m('ferrari','ferrari',{autor:'Black Snow',fonte:'https://sketchfab.com/3d-models/ferrari-f40-52a66c41cfcd4f999fb1b1c49bf24d70',licenca:'CC BY 4.0',frente:'+z',pintura:/^material$/,rodas:/^(F40_Rrims|Scene_-_Root\.002)$/,ancora:/^Scene_-_Root\.002$/,dividir:true});
+ m('p911','p911',{autor:'Karol Miklas',fonte:'https://sketchfab.com/3d-models/free-porsche-911-carrera-4s-d01b254483794de3819786d93e0e1ebf',licenca:'CC BY-SA 4.0',frente:'+z',pintura:/^paint$/,rodas:/^(rubber|silver)$/,ancora:/^rubber$/,dividir:true});
+}catch(e){console.log('lote2',e);}})();
+
+(function(){try{MODELOS.kombi={arquivo:'modelos/kombi.glb',autor:'winterborn',fonte:'https://sketchfab.com/3d-models/volkswagen-kombi-micro-bus-d34fd744db1c4f84ad40c854ddbff9e9',licenca:'CC BY 4.0',frente:'+z',pintura:/^Car_Paint_MAT$/,rodas:/^$/,chao:/^Bottom/};}catch(e){}})();
 // ================== RENAULT MÉGANE ==================
 (function(){try{
  const cp=o=>JSON.parse(JSON.stringify(o));
