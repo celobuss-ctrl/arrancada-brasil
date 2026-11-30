@@ -1,0 +1,17 @@
+node:internal/fs/promises:637
+  return new FileHandle(await PromisePrototypeThen(
+                        ^
+
+Error: ENOENT: no such file or directory, open 'modelos/prontos/kombi.glb'
+    at async open (node:internal/fs/promises:637:25)
+    at async Object.readFile (node:internal/fs/promises:1249:14)
+    at async NodeIO.readAsJSON (file:///home/runner/work/arrancada-brasil/arrancada-brasil/ferramentas/node_modules/@gltf-transform/core/dist/index.js:5298:16)
+    at async NodeIO.read (file:///home/runner/work/arrancada-brasil/arrancada-brasil/ferramentas/node_modules/@gltf-transform/core/dist/index.js:5294:30)
+    at async file:///home/runner/work/arrancada-brasil/arrancada-brasil/ferramentas/partes.mjs:2:68 {
+  errno: -2,
+  code: 'ENOENT',
+  syscall: 'open',
+  path: 'modelos/prontos/kombi.glb'
+}
+
+Node.js v20.20.2

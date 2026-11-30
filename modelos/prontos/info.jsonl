@@ -39,3 +39,28 @@ prune: Removed types... Node (496)
 prune: Removed types... Primitive (12), Accessor (38)
 prune: Removed types... Accessor (398)
 {"arquivo":"modelos/prontos/jaguar.glb","triangulos_antes":1315461,"interior_removido":4,"triangulos_depois":113506,"asset":{"generator":"glTF-Transform v4.5.1","version":"2.0","extras":{"author":"Nieve5677 (https://sketchfab.com/niev)","license":"CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)","source":"https://sketchfab.com/3d-models/jaguar-f-pace-svr-28a9d78913d6492ca1248aabf8059154","title":"Jaguar F-Pace SVR"}}}
+prune: Removed types... Mesh (2), Node (2), TextureInfo (10), Material (2), Accessor (48)
+prune: Removed types... Node (2)
+prune: Removed types... Accessor (80)
+{"arquivo":"modelos/prontos/ferrari.glb","triangulos_antes":245552,"interior_removido":2,"triangulos_depois":91912,"asset":{"generator":"glTF-Transform v4.5.1","version":"2.0","extras":{"author":"Black Snow (https://sketchfab.com/BlackSnow02)","license":"CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)","source":"https://sketchfab.com/3d-models/ferrari-f40-52a66c41cfcd4f999fb1b1c49bf24d70","title":"Ferrari f40"}}}
+prune: Removed types... Node (13)
+prune: Removed types... Accessor (74)
+{"arquivo":"modelos/prontos/fusca.glb","triangulos_antes":39935,"interior_removido":0,"triangulos_depois":39935,"asset":{"generator":"glTF-Transform v4.5.1","version":"2.0","extras":{"author":"soujagah (https://sketchfab.com/soujagah)","license":"CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)","source":"https://sketchfab.com/3d-models/beetlefusca-version-1-cb6e82e73386448fb3b4e2dd25255a5e","title":"Beetle/Fusca (Version 1)"}}}
+prune: Removed types... Texture (1), Accessor (1)
+prune: Removed types... Node (7)
+prune: Removed types... Texture (1), Accessor (50)
+prune: Removed types... Node (35)
+prune: Removed types... Accessor (120)
+{"arquivo":"modelos/prontos/uno.glb","triangulos_antes":110209,"interior_removido":0,"triangulos_depois":90204,"asset":{"generator":"glTF-Transform v4.5.1","version":"2.0","extras":{"author":"B.M.A (https://sketchfab.com/B.M.A)","license":"CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)","source":"https://sketchfab.com/3d-models/fiat-uno-2001-cf685e42e7b54f348f6d5c145f1175dc","title":"Fiat Uno 2001"}}}
+prune: Removed types... Accessor (26)
+prune: Removed types... Node (31)
+prune: Removed types... Accessor (102)
+{"arquivo":"modelos/prontos/gol.glb","triangulos_antes":26241,"interior_removido":0,"triangulos_depois":26241,"asset":{"generator":"glTF-Transform v4.5.1","version":"2.0","extras":{"author":"Ezo (https://sketchfab.com/EzoYEAHH)","license":"CC-BY-NC-4.0 (http://creativecommons.org/licenses/by-nc/4.0/)","source":"https://sketchfab.com/3d-models/1999-volkswagen-gol-2000-gti-g2-be772162e96746d0a4470e52dc7fbb1d","title":"1999 Volkswagen Gol 2000 GTi (G2)"}}}
+prune: Removed types... Accessor (52)
+prune: Removed types... Node (34)
+prune: Removed types... Accessor (104)
+{"arquivo":"modelos/prontos/f147.glb","triangulos_antes":130569,"interior_removido":0,"triangulos_depois":91259,"asset":{"generator":"glTF-Transform v4.5.1","version":"2.0","extras":{"author":"lael.eugenio (https://sketchfab.com/lael.eugenio)","license":"CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)","source":"https://sketchfab.com/3d-models/fiat-147-6c643d284d144dcb8db46ab11285ec0b","title":"Fiat_147"}}}
+prune: Removed types... Node (4), Accessor (8)
+prune: Removed types... Node (34)
+prune: Removed types... Accessor (104)
+{"arquivo":"modelos/prontos/p911.glb","triangulos_antes":652660,"interior_removido":0,"triangulos_depois":95602,"asset":{"generator":"glTF-Transform v4.5.1","version":"2.0","extras":{"author":"Karol Miklas (https://sketchfab.com/karolmiklas)","license":"CC-BY-SA-4.0 (http://creativecommons.org/licenses/by-sa/4.0/)","source":"https://sketchfab.com/3d-models/free-porsche-911-carrera-4s-d01b254483794de3819786d93e0e1ebf","title":"(FREE) Porsche 911 Carrera 4S"}}}
