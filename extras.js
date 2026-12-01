@@ -1,7 +1,7 @@
 // ================== EXTRAS v1.2: progresso, app, laterais, mapa ==================
 (function(){
 'use strict';
-const VERSAO='4.9';
+const VERSAO='5.0';
 const URL_APP_NOVO='https://celobuss-ctrl.github.io/arrancada-brasil/';
 const URL_JOGO=location.hostname.endsWith('github.io')?location.href.split('#')[0]:'https://claude.ai/artifact/8bkCQKBSMYVbUBwdF1BkDs';
 
@@ -2123,5 +2123,37 @@ obterRoom2();
  if((window.devicePixelRatio||1)>2.5&&/Android|iPhone|iPad/i.test(navigator.userAgent))Q.nivel=1;
  const _mont=montar3D;window.montar3D=function(){const r=_mont.apply(this,arguments);try{Q.t0=0;aplica();G3D.r.compile(G3D.cena,G3D.cams[1]);}catch(e){}return r;};
 }catch(e){console.log('desempenho',e);}})();
+
+
+// ================== JOGO MAIS COMPETITIVO: bot do mesmo nível que o seu carro ==================
+(function(){try{
+ const cache={};
+ // tempo da corrida com a física do jogo (piloto bot bom)
+ function simET(c,u,chave){const k=chave?chave+'|'+DIST:null;if(k&&cache[k])return cache[k];
+  const salva=corrida;let r=60;try{const q=novoPiloto(c,u,'sim',true,.97);corrida={fase:'verde',tVerde:0,t:0,pilotos:[q],info:{tipo:'sim'}};
+   let t=0;const dt=1/50;while(q.fim===null&&!q.queimou&&t<80){corrida.t=t;logicaBot(q,t);passo(q,dt,t);t+=dt;}r=q.fim===null||!isFinite(q.fim)?60:q.fim;}catch(e){}finally{corrida=salva;}
+  if(k)cache[k]=r;return r;}
+ window.simET=simET;
+ const FATOR=[1.06,1.0,.975,.955]; // bot mais lento / igual / mais rápido que o seu carro bem pilotado
+ window.botAltura=function(meuC,meuU,opcoes){opcoes=opcoes||{};const distAnt=DIST;DIST=S.dist||402;
+  try{const alvo=simET(meuC,meuU)*(opcoes.fator||FATOR[dificuldade]||1);
+   const carros=opcoes.carro?[opcoes.carro]:CARROS.filter(c=>!c.drag&&(opcoes.semRepetir?c.id!==meuC.id:true));
+   const res=[];for(const c of carros)for(let nv=0;nv<=5;nv++){const et=simET(c,upsBot(nv),c.id+'|'+nv);res.push({c,nv,et,d:Math.abs(et-alvo)});}
+   res.sort((a,b)=>a.d-b.d);const lim=Math.max(alvo*.02,res[0].d*1.15);const top=opcoes.carro?res.slice(0,1):res.filter(r=>r.d<=lim).slice(0,6);const e=top[Math.floor(Math.random()*top.length)];return{c:e.c,nv:e.nv,et:e.et,alvo};}
+  finally{DIST=distAnt;}};
+ const NOMES=['Bot Turbinado','Bot Ligeirinho','Bot Pé-de-Chumbo','Bot Foguete','Bot Zé Ruela','Bot Relâmpago','Bot Nervoso','Bot Sem Freio'];
+ const HAB=[.5,.8,.93,.99];
+ // corrida rápida: rival escolhido pelo tempo, não só pela potência
+ window.correrRapida=function(){const mc=carro(S.sel),mu=dadosCarro(S.sel);const b=botAltura(mc,mu);
+  const u=upsBot(b.nv);u.cor=CORES[Math.floor(Math.random()*CORES.length)];
+  iniciar([novoPiloto(b.c,u,NOMES[Math.floor(Math.random()*NOMES.length)],true,HAB[dificuldade]),novoPiloto(mc,mu,'Você',false)],{tipo:'rapida',premio:0});};
+ // campeonato: cada rival acerta o carro dele para chegar perto do seu tempo (vai apertando a cada fase)
+ const _camp=correrCampeonato;window.correrCampeonato=function(){try{const i=S.fase%RIVAIS.length,rv=RIVAIS[i];const f=(FATOR[dificuldade]||1)+.05-.08*(i/(RIVAIS.length-1));
+   const b=botAltura(carro(S.sel),dadosCarro(S.sel),{carro:carro(rv.carro),fator:f});const nv0=rv.nv,h0=rv.hab;rv.nv=b.nv;rv.hab=Math.max(rv.hab||0,HAB[dificuldade]);try{return _camp.apply(this,arguments);}finally{rv.nv=nv0;rv.hab=h0;}}catch(e){}return _camp.apply(this,arguments);};
+ // torneio: o rival da SUA disputa vem acertado para o seu nível (dentro do que o carro dele permite)
+ const _ct=window.correrTorneio;if(_ct)window.correrTorneio=function(){try{const t=S.torneio,r=t.rodadas[t.rodadas.length-1],j=r.find(x=>!x.v&&(x.a.eu||x.b.eu));
+   if(j){const op=j.a.eu?j.b:j.a,eu=j.a.eu?j.a:j.b;const fase=r.length;const f=(FATOR[dificuldade]||1)+(fase>=8?.03:fase>=4?0:-.02);
+    const b=botAltura(carro(eu.id),dadosCarro(eu.id),{carro:carro(op.id),fator:f});op.nv=Math.max(op.nv||0,b.nv);}}catch(e){}return _ct.apply(this,arguments);};
+}catch(e){console.log('competitivo',e);}})();
 
 })();
