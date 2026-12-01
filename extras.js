@@ -1,7 +1,7 @@
 // ================== EXTRAS v1.2: progresso, app, laterais, mapa ==================
 (function(){
 'use strict';
-const VERSAO='4.8';
+const VERSAO='4.9';
 const URL_APP_NOVO='https://celobuss-ctrl.github.io/arrancada-brasil/';
 const URL_JOGO=location.hostname.endsWith('github.io')?location.href.split('#')[0]:'https://claude.ai/artifact/8bkCQKBSMYVbUBwdF1BkDs';
 
@@ -1093,15 +1093,16 @@ function fatiarInst(S3,im,xs,tam){const n=im.count,grupos=new Map();for(let k=0;
 function fatiarTorcida(S3,T){const xs=T.pessoas.map(p=>p.x);
  for(const k of ['corpos','cabecas','pernas','cabelos'])if(T[k]&&T[k].isInstancedMesh)T[k]=fatiarInst(S3,T[k],xs,40);
  if(T.bracos&&T.bracos.isInstancedMesh){const xb=[];T.pessoas.forEach(p=>{if(p.bracos){xb[p.kb]=p.x;xb[p.kb+1]=p.x;}});T.bracos=fatiarInst(S3,T.bracos,xb,40);}}
+const M2_TORCIDA=new THREE.Matrix4(),MT_TORCIDA=new THREE.Matrix4();
 function posicionarTorcida(T,t,anima,tudo){
- const mt=new THREE.Matrix4(),ps=T.pessoas,n=ps.length,lote=tudo?n:Math.min(n,700);
+ const mt=MT_TORCIDA,ps=T.pessoas,n=ps.length,lote=tudo?n:Math.min(n,700);
  for(let j=0;j<lote;j++){const k=(T.ini+j)%n,p=ps[k];
   const pulo=anima>0?Math.max(0,Math.sin(t*9+p.fase))*.22*anima:(p.pe?0:0);
   const y=p.y+(p.pe?.38:0)+pulo,s=p.alt;
   mt.makeScale(s,s,s).setPosition(p.x,y,p.z);T.corpos.setMatrixAt(k,mt);T.cabecas.setMatrixAt(k,mt);if(T.cabelos)T.cabelos.setMatrixAt(k,mt);
   mt.makeTranslation(p.x,p.y+(p.pe?0:0),p.z+(p.pe?-.1:0));if(p.pe)mt.makeScale(1,3.2,1).setPosition(p.x,p.y,p.z);T.pernas.setMatrixAt(k,mt);
   if(p.bracos){const ang=anima>0?.25+Math.sin(t*12+p.fase)*.35:.3;
-   for(const sd of [-1,1]){const m2=new THREE.Matrix4().makeRotationZ(sd*ang);m2.setPosition(p.x+sd*.17*s,y+.42*s,p.z);T.bracos.setMatrixAt(p.kb+(sd>0?1:0),m2);}}}
+   for(const sd of [-1,1]){const m2=M2_TORCIDA.makeRotationZ(sd*ang);m2.setPosition(p.x+sd*.17*s,y+.42*s,p.z);T.bracos.setMatrixAt(p.kb+(sd>0?1:0),m2);}}}
  T.ini=(T.ini+lote)%n;
  [T.corpos,T.cabecas,T.pernas,T.bracos,T.cabelos].forEach(m=>{if(m)m.instanceMatrix.needsUpdate=true;});
 }
@@ -1617,7 +1618,7 @@ obterRoom2();
   const vis=o=>{for(let q=o;q&&q!==g.inner;q=q.parent)if(!q.visible)return false;return true;};
   g.inner.traverse(o=>{if(o.isMesh&&vis(o)){const b2=new THREE.Box3().setFromObject(o);if(b2.max.y-iy<3.2)bb.union(b2);}});
   let H=bb.isEmpty()?1.4:bb.max.y-iy;if(d.body&&d.body.length){const hb=Math.max(...d.body.map(p=>p[1]));if(!g.glb&&hb>.8&&hb<2.6)H=hb;}const L=d.L;const acc=new THREE.Group();acc.name='acessorios';g.inner.add(acc);
-  const alu=mat(0xc9ced4,{metalness:.8,roughness:.3}),preto=mat(0x1a1a1a);
+  const alu=mat(0xc9ced4,{metalness:.8,roughness:.3}),preto=mat(0x1a1a1a),aco=mat(0x2e3236,{metalness:.6,roughness:.45});
   // escada no teto do Uno (com o rack)
   if(temEscada(c,u)){let Ht=H;try{const rc=new THREE.Raycaster(new THREE.Vector3(0,6,0).applyMatrix4(g.inner.matrixWorld),new THREE.Vector3(0,-1,0));
     const ms=[];g.inner.traverse(o=>{if(o.isMesh&&o.parent!==acc)ms.push(o);});let best=null;
@@ -1631,12 +1632,12 @@ obterRoom2();
   // rodinha: barra com duas rodinhas atrás
   if((u&&u.antiwheelie|0)>0){const y0=d.r*.9,xr=-1.15;
    for(const s of [-1,1]){const dx=xr+.08,dy=.09-y0,len=Math.hypot(dx,dy),ang=Math.atan2(dy,dx);
-    const b=bx(acc,len,.045,.045,alu,dx/2,y0+dy/2,s*.28);b.rotation.z=ang;
-    const rd=cil(acc,.085,.06,preto,xr,.085,s*.28,Math.PI/2);const ar=cil(acc,.045,.065,alu,xr,.085,s*.28,Math.PI/2);}
-   bx(acc,.05,.05,.62,alu,xr+.12,.12,0);bx(acc,.4,.04,.04,alu,-.2,y0-.02,0);
+    const b=bx(acc,len,.045,.045,aco,dx/2,y0+dy/2,s*.28);b.rotation.z=ang;
+    const rd=cil(acc,.085,.06,preto,xr,.085,s*.28,Math.PI/2);const ar=cil(acc,.045,.065,aco,xr,.085,s*.28,Math.PI/2);}
+   bx(acc,.05,.05,.62,aco,xr+.12,.12,0);bx(acc,.4,.04,.04,aco,-.2,y0-.02,0);
    g.rodinha=acc;}
   // paraquedas: pacote atrás e o paraquedas aberto (aparece depois da chegada)
-  if((u&&u.paraquedas|0)>0){const yp=Math.min(H*.62,1.0);bx(acc,.22,.2,.3,mat(0xd32f2f),-.08,yp,0);
+  if((u&&u.paraquedas|0)>0){const yp=Math.min(H*.62,1.0);bx(acc,.16,.14,.22,mat(0x7f1010,{roughness:.8}),-.05,Math.min(yp,.55),0);
    const pg=new THREE.Group();pg.position.set(-.15,yp,0);acc.add(pg);
    const cp=new THREE.Mesh(new THREE.SphereGeometry(1.3,16,8,0,Math.PI*2,0,Math.PI/2),new THREE.MeshStandardMaterial({color:0xffffff,roughness:.8,side:THREE.DoubleSide,
      map:(()=>{const cv=document.createElement('canvas');cv.width=256;cv.height=32;const x=cv.getContext('2d');for(let i=0;i<8;i++){x.fillStyle=i%2?'#ffffff':'#d32f2f';x.fillRect(i*32,0,32,32);}const t=new THREE.CanvasTexture(cv);t.encoding=THREE.sRGBEncoding;return t;})()}));
@@ -1788,8 +1789,14 @@ obterRoom2();
  const _acao=acaoMarcha;window.acaoMarcha=function(p,bm){const r=_acao.apply(this,arguments);
   if((p.ele||p.unico)&&p.largou&&bm){bm.innerHTML=p.ele?'⚡':'🔥';bm.style.opacity=.6;}return r;};
  // largada: distância, prêmio e botão de nitro
- const _ini=iniciar;
+ const _ini0=iniciar;
  window.iniciar=function(pil,info){
+  if(info&&info.tipo!=='online'&&!NO_CLAUDE){const falta=[...new Set(pil.map(p=>p.c.id))].filter(id=>MODELOS[id]&&!GLB[id]&&!GLB_FALHOU[id]);
+   if(falta.length){try{modal('<h3>🚗 Carregando os carros...</h3><p class="dica" style="margin:auto">Só demora na primeira vez de cada carro.</p>');}catch(e){}
+    Promise.race([Promise.all(falta.map(id=>carregarGLB(id))),new Promise(r=>setTimeout(r,9000))]).then(()=>{try{fechar();}catch(e){}iniciarJa(pil,info);});return;}}
+  return iniciarJa(pil,info);};
+ const _ini=_ini0;
+ const iniciarJa=function(pil,info){
   DIST=(info&&info.tipo==='online')?402:(S.dist||402);
   if(info){if(info.tipo==='rapida')info.premio=[500,1000,2000,4000][dificuldade]||500;
    if(info.tipo==='online')info.premio=1500;
@@ -2058,9 +2065,8 @@ obterRoom2();
 (function(){try{
  // câmera um pouco mais alta e mais aberta: aparece mais céu e o fundo, com os carros ainda grandes na tela
  window.camSeguir=function(cam,p,lado,C,dt,asp){
-  const centro=q=>q.x+4.3-DES[q.c.id].L/2;let cx=centro(p),gap=0;
-  if(!dois()){const o=C.pilotos[0];const ox=centro(o);gap=Math.abs(ox-cx);if(gap<26)cx=(cx+ox)/2;}
-  const dist=11.5+Math.min(10,gap*.42)+(asp<1.3?7:0);
+  const centro=q=>q.x+4.3-DES[q.c.id].L/2;const cx=centro(p);
+  const dist=11.5+(asp<1.3?7:0); // câmera sempre no carro de quem joga
   const pos=new THREE.Vector3(cx-.8,2.6+dist*.15,p.laneZ*.2+dist),alvo=new THREE.Vector3(cx,2.1,-.8);
   if(!G3D.camInit||!cam.userData.alvo){cam.position.copy(pos);cam.userData.alvo=alvo.clone();}
   cam.position.x+=(pos.x-cam.position.x)*Math.min(1,dt*9);
@@ -2115,7 +2121,7 @@ obterRoom2();
    else if(fps>57&&Q.nivel>0){if(++Q.bom>=5){Q.bom=0;Q.nivel--;aplica();}}else Q.bom=0;}};
  // começa já mais leve em celular de tela muito densa
  if((window.devicePixelRatio||1)>2.5&&/Android|iPhone|iPad/i.test(navigator.userAgent))Q.nivel=1;
- const _mont=montar3D;window.montar3D=function(){const r=_mont.apply(this,arguments);try{Q.t0=0;aplica();}catch(e){}return r;};
+ const _mont=montar3D;window.montar3D=function(){const r=_mont.apply(this,arguments);try{Q.t0=0;aplica();G3D.r.compile(G3D.cena,G3D.cams[1]);}catch(e){}return r;};
 }catch(e){console.log('desempenho',e);}})();
 
 })();
