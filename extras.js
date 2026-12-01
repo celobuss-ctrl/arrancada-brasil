@@ -1,7 +1,7 @@
 // ================== EXTRAS v1.2: progresso, app, laterais, mapa ==================
 (function(){
 'use strict';
-const VERSAO='4.5';
+const VERSAO='4.6';
 const URL_APP_NOVO='https://celobuss-ctrl.github.io/arrancada-brasil/';
 const URL_JOGO=location.hostname.endsWith('github.io')?location.href.split('#')[0]:'https://claude.ai/artifact/8bkCQKBSMYVbUBwdF1BkDs';
 
@@ -1979,5 +1979,64 @@ obterRoom2();
   if(hist.length)h+=`<div class="carreira"><b>🏅 Campeões registrados</b> <small>(seus títulos: ${S.titulosTorneio|0})</small>${hist.slice(0,10).map(x=>`<div style="font-size:12px;padding:3px 0">${new Date(x.data).toLocaleDateString('pt-BR')} · 🏆 ${esc(x.campeao)} (${esc(x.carro)})${x.minhaPos?` · você: ${x.minhaPos}º`:''}</div>`).join('')}</div>`;
   box.innerHTML=h;};
 }catch(e){console.log('torneio',e);}})();
+
+
+// ================== ONLINE ESTRUTURADO: status, procurar adversário, revanche ==================
+(function(){try{
+ const L=window.ArrancadaNet.lobby;
+ // rival com carro que saiu do jogo (versão antiga) continua valendo
+ window.oponentes=function(){if(!NET.sala)return[];return NET.sala.peers().filter(p=>!p.sameTab&&p.presence&&p.presence.carro&&carro(p.presence.carro));};
+ const MATCH={buscando:false,desde:0,criando:false,anfitriao:false,rival:''};window.ArrancadaNet.match=MATCH;
+ const lobby=()=>L.sala;
+ function status(){if(NO_CLAUDE)return{cor:'#9e9e9e',txt:'Online só no app novo'};const s=lobby();
+  if(!s)return L.erro?{cor:'#e53935',txt:'Sem conexão com o servidor'}:{cor:'#fbc02d',txt:'Conectando...'};
+  const c=s.conectados?s.conectados():1;if(!c)return{cor:'#fbc02d',txt:'Reconectando...'};
+  const n=jogadoresOnline().length;return{cor:'#43a047',txt:'Conectado · '+(n?n+' jogador'+(n>1?'es':'')+' online':'ninguém online agora')};}
+ window.procurarAdversario=function(){if(NO_CLAUDE||!lobby())return;MATCH.buscando=true;MATCH.desde=Date.now();MATCH.criando=false;presencaLobby({busca:1,convite:null});desenharBusca();};
+ window.cancelarBusca=function(){MATCH.buscando=false;presencaLobby({busca:null});desenharBusca();};
+ function desenharBusca(){const el=document.getElementById('cardBusca');if(!el)return;const st=status();
+  const sEl=document.getElementById('statusOnline');if(sEl)sEl.innerHTML=`<span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${st.cor};margin-right:6px"></span>${esc(st.txt)}`;
+  if(NET.sala){el.style.display='none';return;}el.style.display='';
+  if(MATCH.buscando){const s=Math.floor((Date.now()-MATCH.desde)/1000);const outros=jogadoresOnline().filter(p=>p.presence.busca&&!p.presence.ocupado).length;
+   el.innerHTML=`<b style="font-size:18px">⚡ Procurando adversário... ${s}s</b><br><small>${outros?'Achei '+outros+' procurando, juntando vocês...':(s>40?'Ninguém procurando agora. Continue esperando ou convide alguém da lista abaixo.':'Quem apertar "Procurar" em outro celular cai com você.')}</small><br><br><button class="btn cinza peq" onclick="cancelarBusca()">Cancelar</button>`;}
+  else el.innerHTML=`<b style="font-size:18px">⚡ Corrida rápida online</b><br><small>O jogo junta você com outra pessoa que também está procurando. Sem código.</small><br><br><button class="btn" style="background:#2e7d32;box-shadow:0 5px 0 #1b4d1f" onclick="procurarAdversario()">🔎 PROCURAR ADVERSÁRIO</button>`;}
+ // a cada segundo: faz o par, aceita convite automático e começa a corrida
+ setInterval(async()=>{try{
+  desenharBusca();marcarBusca();
+  if(MATCH.buscando&&!NET.sala&&lobby()){
+   for(const p of jogadoresOnline()){const c=convitePara(p);if(c&&c.auto){MATCH.buscando=false;presencaLobby({busca:null});aceitarConvite(c);return;}}
+   const outros=jogadoresOnline().filter(p=>p.presence.busca&&!p.presence.ocupado).map(p=>p.peer);
+   const todos=[L.eu].concat(outros).sort(),i=todos.indexOf(L.eu),par=i%2===0?todos[i+1]:null;
+   if(par&&!MATCH.criando){MATCH.criando=true;const nomeP=(jogadoresOnline().find(p=>p.peer===par)||{presence:{}}).presence.nome||'Rival';
+    await window.criarSala();if(NET.sala){MATCH.buscando=false;MATCH.anfitriao=true;MATCH.rival=nomeP;presencaLobby({busca:null,convite:{para:par,codigo:NET.codigo,t:Date.now(),de:apelido(),auto:1}});msgNet('⚡ Adversário encontrado: '+esc(nomeP)+'! Entrando na sala...');}
+    MATCH.criando=false;}}
+  if(MATCH.anfitriao&&NET.sala&&NET.host&&oponentes().length&&!(corrida&&corrida.info&&corrida.info.tipo==='online')){MATCH.anfitriao=false;msgNet('🏁 Começando!');setTimeout(()=>{if(NET.sala&&oponentes().length)comecarOnline();},1500);}
+  // revanche: o anfitrião vê o pedido do outro
+  if(corrida&&corrida.info&&corrida.info.tipo==='online'&&corrida.acabou&&NET.sala){const op=oponentes()[0],cx=document.getElementById('resCaixa');
+   if(NET.host&&op&&op.presence.revanche===corrida.id&&cx&&!cx.querySelector('.pedRev')){const d=document.createElement('div');d.className='pedRev';d.style.cssText='background:rgba(76,175,80,.2);border:2px solid #4caf50;border-radius:10px;padding:8px;margin:8px 0';
+    d.innerHTML='🔁 <b></b> quer revanche!<br><button class="btn peq" style="margin-top:6px">🏁 Aceitar revanche</button>';d.querySelector('b').textContent=String(op.presence.nome||'O rival').slice(0,14);d.querySelector('button').onclick=()=>comecarOnline();cx.insertBefore(d,cx.querySelector('.botoes'));try{navigator.vibrate&&navigator.vibrate(150);}catch(e){}}}
+ }catch(e){}},1000);
+ // revanche online para os dois lados (antes só o anfitrião conseguia)
+ const _rev=revanche;window.revanche=function(){const i=corrida&&corrida.info;if(i&&i.tipo==='online'){
+   if(!NET.sala){pararSom();corrida=null;abrirModo('online');return;}
+   if(NET.host){if(oponentes().length)comecarOnline();else{const cx=document.getElementById('resCaixa');if(cx&&!cx.querySelector('.semRival')){const d=document.createElement('div');d.className='semRival';d.textContent='O rival saiu da sala.';cx.appendChild(d);}}return;}
+   minhaPresenca({revanche:corrida.id});const cx=document.getElementById('resCaixa');if(cx&&!cx.querySelector('.espRev')){const d=document.createElement('div');d.className='espRev';d.style.margin='8px 0';d.textContent='⏳ Pedido de revanche enviado. Esperando o outro aceitar...';cx.insertBefore(d,cx.querySelector('.botoes'));}return;}
+  return _rev.apply(this,arguments);};
+ // tela online organizada: status → procurar → quem está online → corrida com código
+ const _ro=renderOnline;
+ window.renderOnline=function(box){_ro(box);try{
+  const topo=document.createElement('div');topo.className='carreira';topo.style.cssText='padding:8px 12px;font-size:14px';topo.innerHTML='<div id="statusOnline"></div>';
+  box.insertBefore(topo,box.firstChild);
+  if(NET.sala){desenharBusca();return;}
+  const card=document.createElement('div');card.className='carreira';card.id='cardBusca';
+  const ap=[...box.children].find(c=>c.querySelector&&c.querySelector('#apelido'));box.insertBefore(card,ap?ap.nextSibling:topo.nextSibling);
+  const cri=[...box.children].find(c=>c.querySelector&&c.querySelector('button[onclick="criarSala()"]')),ent=[...box.children].find(c=>c.querySelector&&c.querySelector('#codigo'));
+  if(cri&&ent){const det=document.createElement('details');det.className='carreira';det.innerHTML='<summary style="font-weight:900;cursor:pointer">🔒 Corrida com código (para um amigo)</summary>';
+   box.insertBefore(det,cri);det.appendChild(cri);det.appendChild(ent);cri.classList.remove('carreira');ent.classList.remove('carreira');cri.style.marginTop='10px';ent.style.marginTop='14px';}
+  desenharBusca();}catch(e){console.log('online2',e);}};
+ // na lista: quem está procurando corrida aparece primeiro
+ function marcarBusca(){try{const el=document.getElementById('listaOnline');if(!el)return;
+  jogadoresOnline().filter(p=>p.presence.busca&&!p.presence.ocupado).forEach(p=>{const n=String(p.presence.nome).slice(0,14);[...el.querySelectorAll('b')].forEach(b=>{if(b.textContent===n&&!b.dataset.bz){b.dataset.bz=1;b.insertAdjacentHTML('afterend',' <small style="color:#81c784">⚡ procurando corrida</small>');}});});}catch(e){}}
+}catch(e){console.log('online2',e);}})();
 
 })();
