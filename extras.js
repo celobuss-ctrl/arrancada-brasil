@@ -1,7 +1,7 @@
 // ================== EXTRAS v1.2: progresso, app, laterais, mapa ==================
 (function(){
 'use strict';
-const VERSAO='4.7';
+const VERSAO='4.8';
 const URL_APP_NOVO='https://celobuss-ctrl.github.io/arrancada-brasil/';
 const URL_JOGO=location.hostname.endsWith('github.io')?location.href.split('#')[0]:'https://claude.ai/artifact/8bkCQKBSMYVbUBwdF1BkDs';
 
@@ -1040,7 +1040,7 @@ function arquibancada(S3,A0,A1,extra){
  const cadM=new THREE.InstancedMesh(cadG,new THREE.MeshStandardMaterial({roughness:.6}),assentos.length),encM=new THREE.InstancedMesh(encG,new THREE.MeshStandardMaterial({roughness:.6}),assentos.length);
  const corCad=[0x1565c0,0x1565c0,0x2e7d32,0xf9a825,0x1565c0,0x2e7d32,0x1565c0];
  assentos.forEach((a,k)=>{mt.makeTranslation(a[0],a[1],a[2]);cadM.setMatrixAt(k,mt);encM.setMatrixAt(k,mt);cc.setHex(corCad[a[3]]).convertSRGBToLinear();cadM.setColorAt(k,cc);encM.setColorAt(k,cc);});
- S3.add(cadM);S3.add(encM);
+ S3.add(cadM);S3.add(encM);try{const xa=assentos.map(q=>q[0]);fatiarInst(S3,cadM,xa,40);fatiarInst(S3,encM,xa,40);}catch(e){}
  // escadas dos corredores (faixa amarela na borda dos degraus)
  const amarelo=new THREE.MeshStandardMaterial({color:0xfdd835,roughness:.6});
  for(let x=L0;x<L1;x+=25)for(let i=0;i<FIL;i++){const m=caixa(1.2,.04,.06,amarelo,x+.65,.52+i*.5,-(8.52+i));m.castShadow=false;S3.add(m);}
@@ -1072,13 +1072,27 @@ function arquibancada(S3,A0,A1,extra){
  const corCab=[0x1b1b1b,0x2b1b10,0x3e2723,0x4e342e,0x6d4c41,0xc9a26b,0x9e9e9e];const corBone=[0xffffff,0x212121,0xb71c1c,0x1565c0,0x2e7d32,0xfdd835];
  pessoas.forEach((p,k)=>{const bone=Math.random()<.25;cc.setHex(bone?corBone[Math.floor(Math.random()*corBone.length)]:corCab[Math.floor(Math.random()*corCab.length)]).convertSRGBToLinear();cabelos.setColorAt(k,cc);});
  [corpos,cabecas,pernas,bracos,cabelos].forEach(m=>{m.castShadow=false;m.receiveShadow=false;S3.add(m);});
- const T={pessoas,corpos,cabecas,pernas,bracos,cabelos,ini:0};if(extra)(G3D.torcidasExtra=G3D.torcidasExtra||[]).push(T);else G3D.torcida2=T;
+ const T={pessoas,corpos,cabecas,pernas,bracos,cabelos,ini:0};try{posicionarTorcida(T,0,0,true);fatiarTorcida(S3,T);}catch(e){console.log('fatiar',e);}if(extra)(G3D.torcidasExtra=G3D.torcidasExtra||[]).push(T);else G3D.torcida2=T;
  posicionarTorcida(T,0,0,true);
  // faixas penduradas no teto
  const faixas=[['VAI BRASIL!','#009c3b','#ffdf00'],['ARRANCADA BRASIL','#111','#ffd23f'],['400 METROS','#c62828','#fff'],['ACELERA!','#1565c0','#fff']];
  faixas.forEach((f,i)=>{const t=texCanvas(512,96,(c,w,h)=>{c.fillStyle=f[1];c.fillRect(0,0,w,h);c.fillStyle=f[2];c.font='900 58px sans-serif';c.textAlign='center';c.fillText(f[0],w/2,70,490);});
   for(let x=L0+35+i*75;x<L1;x+=300){const m=new THREE.Mesh(new THREE.PlaneGeometry(8,1.5),new THREE.MeshStandardMaterial({map:t,roughness:.8,side:THREE.DoubleSide}));m.position.set(x,5.7,-8.1);S3.add(m);}});
 }
+
+// divide uma multidão instanciada em pedaços de 40 m ao longo da pista: o celular só desenha o pedaço que a câmera vê
+function fatiarInst(S3,im,xs,tam){const n=im.count,grupos=new Map();for(let k=0;k<n;k++){const g=Math.floor((xs[k]||0)/tam);if(!grupos.has(g))grupos.set(g,[]);grupos.get(g).push(k);}
+ const mapa=new Int32Array(n*2),partes=[],mt=new THREE.Matrix4(),cc=new THREE.Color();let pi=0;
+ for(const [g,idx] of grupos){const geo=im.geometry.clone();const m=new THREE.InstancedMesh(geo,im.material,idx.length);
+  idx.forEach((k,l)=>{im.getMatrixAt(k,mt);m.setMatrixAt(l,mt);if(im.instanceColor){im.getColorAt(k,cc);m.setColorAt(l,cc);}mapa[k*2]=pi;mapa[k*2+1]=l;});
+  geo.boundingSphere=new THREE.Sphere(new THREE.Vector3(g*tam+tam/2,3,-12.5),tam*.75+8);m.frustumCulled=true;m.castShadow=false;m.receiveShadow=false;S3.add(m);partes.push(m);pi++;}
+ S3.remove(im);
+ return{partes,count:n,setMatrixAt(k,m2){const p=partes[mapa[k*2]];if(p)p.setMatrixAt(mapa[k*2+1],m2);},
+  instanceMatrix:{set needsUpdate(v){partes.forEach(p=>p.instanceMatrix.needsUpdate=v);}},
+  set visible(v){partes.forEach(p=>p.visible=v);},get visible(){return partes.length?partes[0].visible:true;}};}
+function fatiarTorcida(S3,T){const xs=T.pessoas.map(p=>p.x);
+ for(const k of ['corpos','cabecas','pernas','cabelos'])if(T[k]&&T[k].isInstancedMesh)T[k]=fatiarInst(S3,T[k],xs,40);
+ if(T.bracos&&T.bracos.isInstancedMesh){const xb=[];T.pessoas.forEach(p=>{if(p.bracos){xb[p.kb]=p.x;xb[p.kb+1]=p.x;}});T.bracos=fatiarInst(S3,T.bracos,xb,40);}}
 function posicionarTorcida(T,t,anima,tudo){
  const mt=new THREE.Matrix4(),ps=T.pessoas,n=ps.length,lote=tudo?n:Math.min(n,700);
  for(let j=0;j<lote;j++){const k=(T.ini+j)%n,p=ps[k];
@@ -2082,5 +2096,26 @@ obterRoom2();
  };
  const _cc=criarCena;window.criarCena=function(r){const S3=_cc(r);try{paisagem(S3);}catch(e){console.log('paisagem',e);}return S3;};
 }catch(e){console.log('paisagem',e);}})();
+
+
+// ================== DESEMPENHO NA CORRIDA (qualidade automática) ==================
+(function(){try{
+ // cenário não projeta sombra (só os carros): a sombra é recalculada a cada quadro
+ const _cc=criarCena;window.criarCena=function(r){const S3=_cc(r);try{S3.traverse(o=>{if(o.isMesh||o.isInstancedMesh)o.castShadow=false;});}catch(e){}return S3;};
+ const Q={nivel:0,n:0,t0:0,bom:0};window.ArrancadaQualidade=Q;
+ const pr0=Math.min(window.devicePixelRatio||1,1.5);
+ function aplica(){const r=G3D.r;if(!r)return;r.setPixelRatio([pr0,Math.min(pr0,1.1),.8][Q.nivel]);try{ajustar();}catch(e){}
+  const ms=Q.nivel>=1?1024:2048;if(G3D.cena)G3D.cena.traverse(o=>{if(o.isDirectionalLight&&o.castShadow&&o.shadow.mapSize.x!==ms){o.shadow.mapSize.set(ms,ms);if(o.shadow.map){o.shadow.map.dispose();o.shadow.map=null;}}});
+  [G3D.torcida2].concat(G3D.torcidasExtra||[]).forEach(T=>{if(T&&T.cabelos)T.cabelos.visible=Q.nivel===0;});}
+ window.qualidadeAuto=aplica;
+ const _a3=atualizar3D;window.atualizar3D=function(C,dt){_a3(C,dt);
+  const agora=performance.now();if(!Q.t0){Q.t0=agora;Q.n=0;return;}Q.n++;const passou=(agora-Q.t0)/1000;
+  if(passou>=1.2){const fps=Q.n/passou;Q.t0=agora;Q.n=0;
+   if(fps<42&&Q.nivel<2){Q.nivel++;Q.bom=0;aplica();}
+   else if(fps>57&&Q.nivel>0){if(++Q.bom>=5){Q.bom=0;Q.nivel--;aplica();}}else Q.bom=0;}};
+ // começa já mais leve em celular de tela muito densa
+ if((window.devicePixelRatio||1)>2.5&&/Android|iPhone|iPad/i.test(navigator.userAgent))Q.nivel=1;
+ const _mont=montar3D;window.montar3D=function(){const r=_mont.apply(this,arguments);try{Q.t0=0;aplica();}catch(e){}return r;};
+}catch(e){console.log('desempenho',e);}})();
 
 })();
