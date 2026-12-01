@@ -1,7 +1,7 @@
 // ================== EXTRAS v1.2: progresso, app, laterais, mapa ==================
 (function(){
 'use strict';
-const VERSAO='4.6';
+const VERSAO='4.7';
 const URL_APP_NOVO='https://celobuss-ctrl.github.io/arrancada-brasil/';
 const URL_JOGO=location.hostname.endsWith('github.io')?location.href.split('#')[0]:'https://claude.ai/artifact/8bkCQKBSMYVbUBwdF1BkDs';
 
@@ -2038,5 +2038,49 @@ obterRoom2();
  function marcarBusca(){try{const el=document.getElementById('listaOnline');if(!el)return;
   jogadoresOnline().filter(p=>p.presence.busca&&!p.presence.ocupado).forEach(p=>{const n=String(p.presence.nome).slice(0,14);[...el.querySelectorAll('b')].forEach(b=>{if(b.textContent===n&&!b.dataset.bz){b.dataset.bz=1;b.insertAdjacentHTML('afterend',' <small style="color:#81c784">⚡ procurando corrida</small>');}});});}catch(e){}}
 }catch(e){console.log('online2',e);}})();
+
+
+// ================== PAISAGEM E CÂMERA ==================
+(function(){try{
+ // câmera um pouco mais alta e mais aberta: aparece mais céu e o fundo, com os carros ainda grandes na tela
+ window.camSeguir=function(cam,p,lado,C,dt,asp){
+  const centro=q=>q.x+4.3-DES[q.c.id].L/2;let cx=centro(p),gap=0;
+  if(!dois()){const o=C.pilotos[0];const ox=centro(o);gap=Math.abs(ox-cx);if(gap<26)cx=(cx+ox)/2;}
+  const dist=11.5+Math.min(10,gap*.42)+(asp<1.3?7:0);
+  const pos=new THREE.Vector3(cx-.8,2.6+dist*.15,p.laneZ*.2+dist),alvo=new THREE.Vector3(cx,2.1,-.8);
+  if(!G3D.camInit||!cam.userData.alvo){cam.position.copy(pos);cam.userData.alvo=alvo.clone();}
+  cam.position.x+=(pos.x-cam.position.x)*Math.min(1,dt*9);
+  cam.position.y+=(pos.y-cam.position.y)*Math.min(1,dt*3);cam.position.z+=(pos.z-cam.position.z)*Math.min(1,dt*3);
+  cam.userData.alvo.x+=(alvo.x-cam.userData.alvo.x)*Math.min(1,dt*9);cam.userData.alvo.y=alvo.y;cam.userData.alvo.z=alvo.z;
+  const tre=(p.largou&&p.v<15&&p.fim===null?.015:0)+(p.nitroOn&&p.nitroRest>0?.012:0);
+  cam.lookAt(cam.userData.alvo.x+(Math.random()-.5)*tre,cam.userData.alvo.y+(Math.random()-.5)*tre,cam.userData.alvo.z);
+  cam.fov=46;cam.aspect=asp;if(cam.far<2500)cam.far=2500;cam.updateProjectionMatrix();};
+ // cenário atrás da arquibancada: bairro, serra e nuvens
+ window.paisagem=function(S3){
+  const x0=-250,x1=Math.max(900,DIST+500);
+  // bairro com casas e prédios
+  const janelas=texCanvas(64,128,(c,w,h)=>{c.fillStyle='#d8d2c4';c.fillRect(0,0,w,h);for(let y=6;y<h;y+=16)for(let x=6;x<w;x+=14){c.fillStyle=Math.random()<.3?'#ffe9a8':'#5b6f80';c.fillRect(x,y,8,9);}});
+  janelas.wrapS=janelas.wrapT=THREE.RepeatWrapping;
+  const geo=new THREE.BoxGeometry(1,1,1);geo.translate(0,.5,0);
+  const N=Math.round((x1-x0)/9);const pr=new THREE.InstancedMesh(geo,new THREE.MeshStandardMaterial({map:janelas,roughness:.9}),N);
+  const m=new THREE.Matrix4(),q=new THREE.Quaternion(),sc=new THREE.Vector3(),ps=new THREE.Vector3(),cor=new THREE.Color();
+  const tons=[0xe8e2d6,0xd7cfc0,0xc9c3b8,0xf0ece4,0xbfc7cc,0xe6d3b3,0xcfd8dc];
+  for(let i=0;i<N;i++){const alto=Math.random()<.22;const w=alto?10+Math.random()*10:7+Math.random()*7,h=alto?22+Math.random()*38:5+Math.random()*7,d=alto?10+Math.random()*8:7+Math.random()*6;
+   ps.set(x0+i*9+Math.random()*4,0,-(alto?70+Math.random()*60:34+Math.random()*30));q.setFromAxisAngle(new THREE.Vector3(0,1,0),(Math.random()-.5)*.25);sc.set(w,h,d);
+   m.compose(ps,q,sc);pr.setMatrixAt(i,m);cor.setHex(tons[Math.floor(Math.random()*tons.length)]);pr.setColorAt(i,cor);}
+  pr.castShadow=false;pr.receiveShadow=false;S3.add(pr);
+  // telhados das casas baixas
+  // serra ao fundo, com picos irregulares
+  for(const [z,alt,cr] of [[-520,140,0x6f8f8a],[-380,85,0x57765e]]){const seg=180,g=new THREE.PlaneGeometry(x1-x0+1400,alt,seg,1);const pos=g.attributes.position;
+   for(let i=0;i<=seg;i++){const k=i;const yTop=alt/2;const v=Math.sin(i*.21)*.35+Math.sin(i*.07+1.3)*.4+Math.sin(i*.53)*.12+Math.random()*.08;pos.setY(k,yTop+v*alt*.55);}
+   pos.needsUpdate=true;g.computeVertexNormals();const s=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:cr,roughness:1,flatShading:true,fog:true}));
+   s.position.set((x0+x1)/2,alt/2-8,z);S3.add(s);}
+  // nuvens
+  const nuv=texCanvas(256,128,(c,w,h)=>{c.clearRect(0,0,w,h);for(let i=0;i<14;i++){const x=40+Math.random()*176,y=50+Math.random()*40,r=18+Math.random()*30;const gr=c.createRadialGradient(x,y,1,x,y,r);gr.addColorStop(0,'rgba(255,255,255,.95)');gr.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=gr;c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill();}});
+  const nm=new THREE.MeshBasicMaterial({map:nuv,transparent:true,depthWrite:false,fog:false});
+  for(let i=0;i<16;i++){const p=new THREE.Mesh(new THREE.PlaneGeometry(160+Math.random()*140,60+Math.random()*40),nm);p.position.set(x0+Math.random()*(x1-x0+600),110+Math.random()*90,-420-Math.random()*300);S3.add(p);}
+ };
+ const _cc=criarCena;window.criarCena=function(r){const S3=_cc(r);try{paisagem(S3);}catch(e){console.log('paisagem',e);}return S3;};
+}catch(e){console.log('paisagem',e);}})();
 
 })();
